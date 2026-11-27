@@ -32,6 +32,7 @@ import org.junit.jupiter.api.Test;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Map;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
@@ -95,6 +96,7 @@ class BaseRequestTest {
         assertThat(secondAttempt).isNotNull();
         result.cancel(true);
 
+        assertThrows(CancellationException.class, () -> secondAttempt.get(5, TimeUnit.SECONDS));
         assertThat(secondAttempt.isCancelled()).isTrue();
         verify(callback).cancelled();
         verifyNoMoreInteractions(callback);
