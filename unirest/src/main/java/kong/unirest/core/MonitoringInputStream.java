@@ -97,6 +97,9 @@ public class MonitoringInputStream extends InputStream {
     }
 
     private void monitor(int bytesRead) {
+        if (bytesRead == -1) {
+            return;
+        }
         byteCount = byteCount + bytesRead;
         downloadMonitor.accept("body", fileName, byteCount, totalSize);
     }
