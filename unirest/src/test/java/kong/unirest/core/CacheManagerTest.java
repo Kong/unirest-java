@@ -102,6 +102,35 @@ class CacheManagerTest {
     }
 
     @Test
+    void failedCacheHitCanBeRetriedFromItsCallback() {
+        client = new MockClient() {
+            @Override
+            public <T> CompletableFuture<HttpResponse<T>> request(HttpRequest request, Function<RawResponse, HttpResponse<T>> transformer,
+                                                                 CompletableFuture<HttpResponse<T>> callback, Class<?> resultType) {
+                invokes++;
+                return callback;
+            }
+        };
+        var wrapped = cache.wrapAsync(client);
+        var request = new HttpRequestNoBody(config, GET, "/");
+        var first = new CompletableFuture<HttpResponse<Object>>();
+        var second = new CompletableFuture<HttpResponse<Object>>();
+        var retry = new CompletableFuture<HttpResponse<Object>>();
+        second.whenComplete((response, error) -> {
+            if (error != null) {
+                wrapped.request(request, null, retry, Object.class);
+            }
+        });
+
+        wrapped.request(request, null, first, Object.class);
+        wrapped.request(request, null, second, Object.class);
+        first.completeExceptionally(new UnirestException("boom"));
+
+        assertEquals(2, client.invokes);
+        assertFalse(retry.isCompletedExceptionally());
+    }
+
+    @Test
     void asyncAndSyncrequestsAreDifferent() {
         assertNotSame(
                 cache.wrap(client).request(new HttpRequestNoBody(config, GET, "/"), null, Object.class),

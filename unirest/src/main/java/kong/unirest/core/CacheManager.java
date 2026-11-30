@@ -228,7 +228,7 @@ class CacheManager {
                 clearOld();
                 Object cached = super.get(key);
                 if (cached != null) {
-                    if (!isRetryable(cached)) {
+                    if (!isFailedFuture(cached) && !isRetryable(cached)) {
                         return cached;
                     }
                     super.remove(key);
@@ -242,6 +242,10 @@ class CacheManager {
                 Object cached = super.putIfAbsent(key, fetched);
                 return cached == null ? fetched : cached;
             }
+        }
+
+        private boolean isFailedFuture(Object cached) {
+            return cached instanceof CompletableFuture && ((CompletableFuture<?>) cached).isCompletedExceptionally();
         }
 
         // A request still in flight stays shared; it is checked once it has a response.
