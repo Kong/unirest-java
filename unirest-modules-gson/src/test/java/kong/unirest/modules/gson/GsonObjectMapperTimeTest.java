@@ -37,6 +37,8 @@ import java.util.GregorianCalendar;
 import java.util.TimeZone;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 class GsonObjectMapperTimeTest {
 
@@ -141,6 +143,18 @@ class GsonObjectMapperTimeTest {
     }
 
     @Test
+    void canSerializeCalendar_OhterThanGregorian() {
+        var cal = mock(Calendar.class);
+        when(cal.toInstant()).thenReturn(Instant.parse("1985-07-03T00:00:00Z"));
+        when(cal.getTimeZone()).thenReturn(TimeZone.getTimeZone("UTC"));
+
+        var test = getCalendar(cal);
+
+        String actual = om.writeValue(test);
+        assertEquals("{\"calendar\":\"1985-07-03T00:00:00Z\"}", actual);
+    }
+
+    @Test
     void deserializeCalendar_iso_datetime() {
         var back = getTestDate("calendar", "1985-07-03T18:30:00.042Z");
 
@@ -173,6 +187,8 @@ class GsonObjectMapperTimeTest {
         var ex = assertThrows(UnirestException.class, () -> getTestDate("calendar", "Leeeeeeeroy Jenkins!"));
         assertEquals("Could Not Parse as java.util.Calendar: Leeeeeeeroy Jenkins!", ex.getMessage());
     }
+
+
 
     @Test
     void canSerializeZonedDateTimes() {
