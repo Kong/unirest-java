@@ -150,9 +150,9 @@ public class GsonObjectMapper implements ObjectMapper {
     private static class CalendarSerializer extends DateTimeAdapter<Calendar> {
         @Override
         public JsonElement serialize(Calendar calendar, Type type, JsonSerializationContext jsonSerializationContext) {
-            GregorianCalendar gCal = (GregorianCalendar) calendar;
-            String dateAsString = FORMATTER.format(gCal.toZonedDateTime());
-            return jsonSerializationContext.serialize(dateAsString);
+            var dateTime = calendar.toInstant()
+                    .atZone(calendar.getTimeZone().toZoneId());
+            return new JsonPrimitive(FORMATTER.format(dateTime));
         }
 
         @Override
