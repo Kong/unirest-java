@@ -43,6 +43,7 @@ class SseResponseHandler implements Consumer<HttpResponse<Stream<String>>> {
     private final Config config;
     private final SseHandler listener;
     private EventBuffer databuffer = new EventBuffer("");
+    private boolean firstLine = true;
 
     public SseResponseHandler(Config config, SseHandler listener) {
         this.config = config;
@@ -59,6 +60,10 @@ class SseResponseHandler implements Consumer<HttpResponse<Stream<String>>> {
     }
 
     private void accept(String line, SseHandler handler) {
+        if (firstLine) {
+            firstLine = false;
+            line = stripByteOrderMark(line);
+        }
         var pl = parse(line);
 
         if(pl.isDispatch()){
@@ -77,6 +82,14 @@ class SseResponseHandler implements Consumer<HttpResponse<Stream<String>>> {
         } else if (pl.isId()){
             databuffer.id = pl.value();
         }
+    }
+
+    // A single leading byte order mark at the start of the stream must be ignored
+    private String stripByteOrderMark(String line) {
+        if (line != null && line.startsWith("\uFEFF")) {
+            return line.substring(1);
+        }
+        return line;
     }
 
     /**
