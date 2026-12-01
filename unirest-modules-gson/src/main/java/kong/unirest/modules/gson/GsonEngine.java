@@ -79,8 +79,8 @@ public class GsonEngine implements JsonEngine {
 
     @Override
     public String toPrettyJson(Element obj) {
-        if (obj instanceof Element) {
-            return pretty.toJson(((Element) obj).getEngineElement());
+        if (obj != null) {
+            return pretty.toJson(obj.getEngineElement());
         }
         return pretty.toJson(obj);
     }
@@ -88,8 +88,8 @@ public class GsonEngine implements JsonEngine {
 
     @Override
     public String toJson(Element obj) {
-        if (obj instanceof Element) {
-            return gson.toJson(((Element) obj).getEngineElement());
+        if (obj != null) {
+            return gson.toJson(obj.getEngineElement());
         }
         return gson.toJson(obj);
     }
