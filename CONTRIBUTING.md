@@ -32,3 +32,4 @@ Include details about your configuration and environment:
       * Unit tests
       * Behavioral tests (see https://github.com/Kong/unirest-java/tree/main/unirest-bdd-tests/src/test/java/BehaviorTests)
   * You should have run verify before submitting and the PR needs to have passed TravisCI before being merged.
+* If your PR gets behind main and you have a conflict, please rebase your branch rather than merging main.
