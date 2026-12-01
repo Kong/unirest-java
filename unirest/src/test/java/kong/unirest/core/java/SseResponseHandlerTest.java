@@ -88,6 +88,30 @@ class SseResponseHandlerTest {
     }
 
     @Test
+    void leadingByteOrderMarkIsIgnored() {
+        handle("\uFEFFdata: first", "data: next", "");
+        listener.assertEventCount(1)
+                .assertEvent("", "", "first\nnext");
+    }
+
+    @Test
+    void leadingByteOrderMarkIsIgnoredWhenMappingToAStream() {
+        var events = handler.map(Stream.of("\uFEFFdata: first", ""))
+                .collect(Collectors.toList());
+
+        assertThat(events)
+                .extracting(e -> e.data())
+                .containsExactly("first");
+    }
+
+    @Test
+    void byteOrderMarkInsideThePayloadIsKept() {
+        handle("data: \uFEFFfirst", "\uFEFFdata: ignored", "data: second\uFEFF", "");
+        listener.assertEventCount(1)
+                .assertEvent("", "", "\uFEFFfirst\nsecond\uFEFF");
+    }
+
+    @Test
     void dataWithJson() {
         handle("data: \"foo\": 1", "");
         listener.assertEventCount(1)
