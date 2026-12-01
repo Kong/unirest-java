@@ -91,6 +91,23 @@ class MonitorWrapperTest {
     }
 
 
+    @Test
+    void reportsEmptyDownloadOnce() throws Exception {
+        TestRawResponse emptyResponse = new TestRawResponse(null);
+        emptyResponse.getHeaders().add("Content-Length", "0");
+        InputStream emptyStream = new MonitoringInputStream(
+                new ByteArrayInputStream(new byte[0]), recorder, "", emptyResponse);
+
+        byte[] buffer = new byte[5];
+        assertEquals(-1, emptyStream.read(buffer, 0, buffer.length));
+        assertEquals(-1, emptyStream.read(buffer));
+        assertEquals(-1, emptyStream.read());
+
+        assertEquals(1, recorder.calls);
+        assertEquals(0L, recorder.bytesWritten);
+        assertEquals(0L, recorder.totalBytes);
+    }
+
     public static String readStreamToString(InputStream inputStream) {
         Scanner scanner = new Scanner(inputStream).useDelimiter("\\A");
         StringBuilder stringBuilder = new StringBuilder();

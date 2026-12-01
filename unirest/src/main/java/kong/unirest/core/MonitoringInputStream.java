@@ -37,6 +37,7 @@ public class MonitoringInputStream extends InputStream {
     private final long totalSize;
     private final String fileName;
     private long byteCount = 0;
+    private boolean progressReported;
 
     public MonitoringInputStream(InputStream content, ProgressMonitor downloadMonitor, Path target, RawResponse rawResponse) {
         this(content, downloadMonitor, target.getFileName().toString(), rawResponse);
@@ -76,9 +77,7 @@ public class MonitoringInputStream extends InputStream {
     @Override
     public int read() throws IOException {
         int read = content.read();
-        if(read != -1){
-            monitor(1);
-        }
+        monitor(read == -1 ? -1 : 1);
         return read;
     }
 
@@ -97,10 +96,11 @@ public class MonitoringInputStream extends InputStream {
     }
 
     private void monitor(int bytesRead) {
-        if (bytesRead == -1) {
+        if (bytesRead == -1 && progressReported) {
             return;
         }
-        byteCount = byteCount + bytesRead;
+        byteCount += Math.max(0, bytesRead);
+        progressReported = true;
         downloadMonitor.accept("body", fileName, byteCount, totalSize);
     }
 
