@@ -136,6 +136,7 @@ JaCoCo enforces minimum 60% code coverage on complexity.
 - Include both unit and behavioral tests for new features
 - Update CHANGELOG.md for user-facing changes
 - Update documentation in mkdocs/docs/ for new features
+- Rebase on branches is preferred over merges with main
 
 ## Dependencies
 - Dependencies are managed in the parent pom.xml
