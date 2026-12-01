@@ -114,7 +114,7 @@ class SseResponseHandler implements Consumer<HttpResponse<Stream<String>>> {
      * Once the end of the file is reached, any pending data must be discarded. (If the file ends in the middle of an event, before the final empty line, the incomplete event is not dispatched.)
      */
     private ParsedLine parse(String line) {
-        if(line == null || line.isBlank()) {
+        if(line == null || line.isEmpty()) {
             return new ParsedLine();
         } else if (line.startsWith(":")){
             return new ParsedLine(line.substring(1));

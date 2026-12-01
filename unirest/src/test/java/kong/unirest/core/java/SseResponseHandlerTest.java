@@ -88,6 +88,16 @@ class SseResponseHandlerTest {
     }
 
     @Test
+    void whitespaceOnlyLineDoesNotDispatchAnEvent() {
+        handle("data: first", " ");
+        listener.assertEventCount(0);
+
+        handle("data: second", "");
+        listener.assertEventCount(1)
+                .assertEvent("", "", "first\nsecond");
+    }
+
+    @Test
     void leadingByteOrderMarkIsIgnored() {
         handle("\uFEFFdata: first", "data: next", "");
         listener.assertEventCount(1)
