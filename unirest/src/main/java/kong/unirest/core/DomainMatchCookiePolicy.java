@@ -32,20 +32,64 @@ import java.util.Locale;
 import java.util.regex.Pattern;
 
 /**
- * A {@link CookiePolicy} that applies RFC 6265 section 5.1.3 domain matching: a cookie is
- * only accepted when its Domain is the request host itself or a parent of it, so one host
- * cannot set cookies that are later sent to another.
+ * A {@link CookiePolicy} that accepts cookies only when their Domain attribute matches the
+ * request host or a parent domain of it, following the domain-matching rules in RFC 6265
+ * section 5.1.3. Host-only cookies, which have no Domain attribute, are accepted.
  * <p>
  * {@link CookiePolicy#ACCEPT_ORIGINAL_SERVER} is stricter than this: it rejects an explicit
  * Domain on dotless hosts such as localhost and Domain values without a leading dot.
+ * </p>
+ * <p>
+ * By default, this policy does not check whether a Domain is a public suffix. Supply a
+ * {@link PublicDomainMatcher} to reject domains that should not be used to set cookies,
+ * such as {@code co.uk}.
  * </p>
  *
  * @see Config#cookiePolicy(CookiePolicy)
  */
 public class DomainMatchCookiePolicy implements CookiePolicy {
 
-    private static final Pattern IPV4 = Pattern.compile("\\d{1,3}(\\.\\d{1,3}){3}");
+    /**
+     * Determines whether a domain is a public suffix that cannot be used as a cookie domain.
+     */
+    @FunctionalInterface
+    public interface PublicDomainMatcher {
+        /**
+         * Checks whether the given domain is a public suffix.
+         *
+         * @param domain the normalized domain to check, without a leading dot
+         * @return {@code true} if the domain is a public suffix
+         */
+        boolean isDomainOnlyPublicDomain(String domain);
+    }
 
+    private static final Pattern IPV4 = Pattern.compile("\\d{1,3}(\\.\\d{1,3}){3}");
+    private final PublicDomainMatcher publicSuffixes;
+
+    /**
+     * Creates a policy that checks domain matching without checking public suffixes.
+     */
+    public DomainMatchCookiePolicy() {
+        this((d) -> false);
+    }
+
+    /**
+     * Creates a policy that also rejects domains identified as public suffixes.
+     *
+     * @param publicSuffixes matcher used to identify domains that cannot be cookie domains
+     */
+    public DomainMatchCookiePolicy(PublicDomainMatcher publicSuffixes) {
+        this.publicSuffixes = publicSuffixes;
+    }
+
+    /**
+     * Determines whether a cookie may be accepted for the given request URI.
+     *
+     * @param uri the URI that supplied the cookie
+     * @param cookie the cookie to validate
+     * @return {@code true} if the cookie has no Domain attribute or its domain matches the
+     *         request host; {@code false} otherwise
+     */
     @Override
     public boolean shouldAccept(URI uri, HttpCookie cookie) {
         String domain = cookie.getDomain();
@@ -64,11 +108,15 @@ public class DomainMatchCookiePolicy implements CookiePolicy {
         if (host.equals(domain)) {
             return true;
         }
-        // A domain with no dot is a TLD (com) or an empty value. It can only be valid
-        // when it equals the host itself, which was already accepted above.
+
         if (domain.indexOf('.') == -1) {
             return false;
         }
+
+        if(publicSuffixes.isDomainOnlyPublicDomain(domain)){
+            return false;
+        }
+
         // HttpCookie.domainMatches does not check for a dot before the domain, so it is only used
         // for dotless hosts such as localhost, which the CookieManager gives a host.local domain
         if (host.indexOf('.') == -1) {

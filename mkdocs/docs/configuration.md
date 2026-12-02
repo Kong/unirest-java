@@ -26,8 +26,8 @@ Changing Unirest's config should ideally be done once, or rarely. Once Unirest h
 | ```connectTimeout(int)```                              | Sets the connection timeout for all requests in millis                                                                                                                                         | 10000           |
 | ```connectionTTL(Duration)```                          | Add total time to live (TTL) by [Duration](https://docs.oracle.com/javase/8/docs/api/java/time/Duration.html). Good for moderns Java APIs.                                                     | -1              |
 | ```connectionTTL(long,TimeUnit)```                     | Total time to live (TTL)  defines maximum life span of persistent connections regardless of their expiration setting. No persistent connection will be re-used past its TTL value.             | -1              |
-| ```cookiePolicy(CookiePolicy)```                       | set which response cookies are stored. Use ```DomainMatchCookiePolicy``` to reject cookies whose Domain does not match the request host, a JDK policy, or your own                             | ACCEPT_ALL      |
-| ```cookieSpec(String)```                               | set a cookie policy. Acceptable values: 'default' (same as Netscape), 'netscape', 'ignoreCookies', 'standard' (RFC 6265 interoprability profile) , 'standard-strict' (RFC 6265 strict profile) | default         |
+| ```cookiePolicy(CookiePolicy)```                       | Set which response cookies are accepted when cookie management is enabled. See [Cookies](cookies.md).                                                                                          | DomainMatchCookiePolicy |
+| ```cookieStore(CookieStore)```                         | Set the store used for automatic cookie management. See [Cookies](cookies.md#custom-stores).                                                                                                   | DomainBoundaryCookieStore |
 | ```defaultBaseUrl(String value)```                     | Set a default base URL to be used for all requests that do not already contain a scheme                                                                                                        |                 | 
 | ```disableHostNameVerification(Boolean value)```       | Sets the system property jdk.internal.httpclient.disableHostnameVerification. This will disable host name verification for ALL instances of Unirest or the Java client on the JVM              |                 | 
 | ```setDefaultHeader(String, String)```                 | Sets  a default header. Will overwrite if it exists                                                                                                                                            |                 |
@@ -46,15 +46,16 @@ Changing Unirest's config should ideally be done once, or rarely. Once Unirest h
 | ```verifySsl(boolean)```                               | toggle enforcing SSL                                                                                                                                                                           | true            |
 
 ## Cookie Policy
-By default Unirest stores every cookie a response sets, whatever its Domain attribute (```CookiePolicy.ACCEPT_ALL```). This makes it easy to manipulate cookies, but it also means a response from one host can set cookies that are later sent to another.
-To only accept cookies whose Domain matches the request host (RFC 6265 domain matching), use ```DomainMatchCookiePolicy```. Any ```java.net.CookiePolicy``` can be used, including the JDK's own policies or your own implementation.
+Automatic cookie management is disabled by default. When enabled, the default
+```DomainMatchCookiePolicy``` accepts cookies whose Domain matches the request host
+or an eligible parent domain. Any ```java.net.CookiePolicy``` can be used, including
+the JDK's own policies or your own implementation. See [Cookies](cookies.md) for
+storage, explicit cookies, and public-suffix checking.
 
 ```java
-    Unirest.config().cookiePolicy(new DomainMatchCookiePolicy());
-
-    Unirest.config().cookiePolicy(CookiePolicy.ACCEPT_ORIGINAL_SERVER);
-
-    Unirest.config().cookiePolicy((uri, cookie) -> !cookie.getName().equals("tracking"));
+    Unirest.config()
+            .enableCookieManagement(true)
+            .cookiePolicy(CookiePolicy.ACCEPT_ORIGINAL_SERVER);
 ```
 
 ##  Global Interceptor
