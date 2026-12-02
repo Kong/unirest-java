@@ -38,6 +38,7 @@ import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Scanner;
+import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -267,72 +268,41 @@ class MonitorWrapperTest {
     }
 
     @Test
-    void gzipContentTypeIsDecompressed() throws Exception {
-        byte[] zipped = gzip("hello world");
-        rawResponse.type = "GZIP";
-        stream = new MonitoringInputStream(new ByteArrayInputStream(zipped), recorder, "", rawResponse);
-
-        assertEquals("hello world", new String(stream.readAllBytes()));
-        assertEquals(11L, recorder.bytesWritten);
-    }
-
-    @Test
-    void gzipProgressCountsDecompressedBytesAgainstCompressedLength() throws Exception {
-        byte[] zipped = gzip("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa");
+    void decodedGzipContentIsMonitoredAgainstCompressedContentLength() throws Exception {
+        String original = "a".repeat(100);
+        byte[] zipped = gzip(original);
         TestRawResponse response = new TestRawResponse(null);
-        response.type = "gzip";
+        response.getHeaders().add("Content-Encoding", "gzip");
         response.getHeaders().add("Content-Length", String.valueOf(zipped.length));
-        stream = new MonitoringInputStream(new ByteArrayInputStream(zipped), recorder, "", response);
-        stream.readAllBytes();
+        InputStream decoded = new GZIPInputStream(new ByteArrayInputStream(zipped));
+        stream = new MonitoringInputStream(decoded, recorder, "", response);
 
+        assertEquals(original, new String(stream.readAllBytes()));
         assertEquals(100L, recorder.bytesWritten);
         assertEquals((long) zipped.length, recorder.totalBytes);
-        assertTrue(recorder.bytesWritten > recorder.totalBytes);
     }
 
     @Test
-    void gzipMimeTypeIsNotDecompressed() throws Exception {
+    void gzipContentTypeDoesNotTriggerDecompression() throws Exception {
         byte[] zipped = gzip("hello");
-        rawResponse.type = "application/gzip";
+        rawResponse.type = "gzip";
         stream = new MonitoringInputStream(new ByteArrayInputStream(zipped), recorder, "", rawResponse);
 
         assertArrayEquals(zipped, stream.readAllBytes());
     }
 
     @Test
-    void contentEncodingHeaderDoesNotTriggerDecompression() throws Exception {
-        byte[] zipped = gzip("hello");
+    void contentEncodingDoesNotDecompressAgain() throws Exception {
         rawResponse.getHeaders().add("Content-Encoding", "gzip");
-        stream = new MonitoringInputStream(new ByteArrayInputStream(zipped), recorder, "", rawResponse);
+        stream = new MonitoringInputStream(new ByteArrayInputStream("hello".getBytes()), recorder, "", rawResponse);
 
-        assertArrayEquals(zipped, stream.readAllBytes());
+        assertEquals("hello", new String(stream.readAllBytes()));
+        assertEquals(5L, recorder.bytesWritten);
     }
 
     @Test
-    void gzipIsNotAppliedWhenNothingIsAvailableYet() throws Exception {
-        byte[] zipped = gzip("hello");
+    void constructionDoesNotTouchTheStream() throws Exception {
         rawResponse.type = "gzip";
-        InputStream lazy = new ByteArrayInputStream(zipped) {
-            @Override
-            public synchronized int available() {
-                return 0;
-            }
-        };
-        stream = new MonitoringInputStream(lazy, recorder, "", rawResponse);
-
-        assertArrayEquals(zipped, stream.readAllBytes());
-    }
-
-    @Test
-    void invalidGzipFailsConstruction() {
-        rawResponse.type = "gzip";
-
-        assertThrows(UnirestException.class,
-                () -> new MonitoringInputStream(new ByteArrayInputStream("not gzip".getBytes()), recorder, "", rawResponse));
-    }
-
-    @Test
-    void availableFailureIsWrapped() {
         InputStream broken = new InputStream() {
             @Override
             public int read() {
@@ -345,9 +315,9 @@ class MonitorWrapperTest {
             }
         };
 
-        UnirestException ex = assertThrows(UnirestException.class,
-                () -> new MonitoringInputStream(broken, recorder, "", rawResponse));
-        assertInstanceOf(IOException.class, ex.getCause());
+        stream = new MonitoringInputStream(broken, recorder, "", rawResponse);
+
+        assertEquals(-1, stream.read());
     }
 
     @Test

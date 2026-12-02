@@ -29,7 +29,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Path;
 import java.util.Objects;
-import java.util.zip.GZIPInputStream;
 
 public class MonitoringInputStream extends InputStream {
     private final InputStream content;
@@ -48,27 +47,16 @@ public class MonitoringInputStream extends InputStream {
         Objects.requireNonNull(downloadMonitor, "ProgressMonitor is required");
         Objects.requireNonNull(rawResponse, "RawResponse is required");
 
-        this.content = wrap(content, rawResponse);
+        // Content is expected to already be decoded by the RawResponse (see JavaResponse#getContent)
+        this.content = content;
         this.downloadMonitor = downloadMonitor;
         this.fileName = fileName;
         this.totalSize = getBodySize(rawResponse);
     }
 
-    private InputStream wrap(InputStream is , RawResponse rawResponse) {
-        try {
-            if (is.available() > 0 && "gzip".equalsIgnoreCase(rawResponse.getContentType())) {
-                return new GZIPInputStream(is);
-            } else {
-                return is;
-            }
-        }catch (Exception e){
-            throw new UnirestException(e);
-        }
-    }
-
     private Long getBodySize(RawResponse r) {
         String header = r.getHeaders().getFirst("Content-Length");
-        if (header != null && header.length() > 0) {
+        if (header != null && !header.isEmpty()) {
             return Long.valueOf(header);
         }
         return 0L;
