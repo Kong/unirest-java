@@ -44,7 +44,21 @@ import java.util.regex.Pattern;
  */
 public class DomainMatchCookiePolicy implements CookiePolicy {
 
+    @FunctionalInterface
+    public interface PublicDomainMatcher {
+        boolean isDomainOnlyPublicDomain(String domain);
+    }
+
     private static final Pattern IPV4 = Pattern.compile("\\d{1,3}(\\.\\d{1,3}){3}");
+    private final PublicDomainMatcher publicSuffixes;
+
+    public DomainMatchCookiePolicy() {
+        this((d) -> false);
+    }
+
+    public DomainMatchCookiePolicy(PublicDomainMatcher publicSuffixes) {
+        this.publicSuffixes = publicSuffixes;
+    }
 
     @Override
     public boolean shouldAccept(URI uri, HttpCookie cookie) {
@@ -64,11 +78,15 @@ public class DomainMatchCookiePolicy implements CookiePolicy {
         if (host.equals(domain)) {
             return true;
         }
-        // A domain with no dot is a TLD (com) or an empty value. It can only be valid
-        // when it equals the host itself, which was already accepted above.
+
         if (domain.indexOf('.') == -1) {
             return false;
         }
+
+        if(publicSuffixes.isDomainOnlyPublicDomain(domain)){
+            return false;
+        }
+
         // HttpCookie.domainMatches does not check for a dot before the domain, so it is only used
         // for dotless hosts such as localhost, which the CookieManager gives a host.local domain
         if (host.indexOf('.') == -1) {

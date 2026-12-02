@@ -25,6 +25,7 @@
 
 package kong.unirest.core;
 
+import com.google.common.net.InternetDomainName;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -40,8 +41,18 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class DomainMatchCookiePolicyTest {
+    CookieManager cookies = new CookieManager(null, new DomainMatchCookiePolicy());
 
-    private final CookieManager cookies = new CookieManager(null, new DomainMatchCookiePolicy());
+    @Test
+    void doNotSendEvilCookiesFromPublicSuffexes() throws Exception {
+        cookies = new CookieManager(null,
+                new DomainMatchCookiePolicy(d -> InternetDomainName.from(d).isPublicSuffix()));
+
+        addCookie("http://evil.co.uk", List.of("session=attacker; Domain=co.uk"));
+
+        assertThat(cookiesSentTo("http://bank.co.uk/")).isEmpty();
+        assertThat(cookiesSentTo("http://co.uk/")).isEmpty();
+    }
 
     @Test
     void doesNotStoreCookiesSetForAnotherDomain() throws Exception {
