@@ -30,6 +30,13 @@ import java.io.InputStream;
 import java.nio.file.Path;
 import java.util.Objects;
 
+/**
+ * An {@link InputStream} wrapper that reports download progress to a {@link ProgressMonitor}
+ * as bytes are read from the underlying stream.
+ *
+ * <p>The total expected byte count is derived from the {@code Content-Length} header of the
+ * {@link RawResponse}, or {@code 0} if the header is absent or empty.
+ */
 public class MonitoringInputStream extends InputStream {
     private final InputStream content;
     private final ProgressMonitor downloadMonitor;
@@ -38,10 +45,26 @@ public class MonitoringInputStream extends InputStream {
     private long byteCount = 0;
     private boolean progressReported;
 
+    /**
+     * Creates a new {@code MonitoringInputStream} using the file name from the target path.
+     *
+     * @param content the underlying response {@link InputStream} to wrap
+     * @param downloadMonitor the {@link ProgressMonitor} to notify as bytes are read
+     * @param target the target {@link Path} whose file name is passed to the monitor
+     * @param rawResponse the {@link RawResponse} used to read the {@code Content-Length} header
+     */
     public MonitoringInputStream(InputStream content, ProgressMonitor downloadMonitor, Path target, RawResponse rawResponse) {
         this(content, downloadMonitor, target.getFileName().toString(), rawResponse);
     }
 
+    /**
+     * Creates a new {@code MonitoringInputStream}.
+     *
+     * @param content the underlying response {@link InputStream} to wrap
+     * @param downloadMonitor the {@link ProgressMonitor} to notify as bytes are read
+     * @param fileName the file name passed to the monitor, or {@code null} if unavailable
+     * @param rawResponse the {@link RawResponse} used to read the {@code Content-Length} header
+     */
     public MonitoringInputStream(InputStream content, ProgressMonitor downloadMonitor, String fileName, RawResponse rawResponse) {
         Objects.requireNonNull(content, "Original InputStream is required");
         Objects.requireNonNull(downloadMonitor, "ProgressMonitor is required");
@@ -62,6 +85,11 @@ public class MonitoringInputStream extends InputStream {
         return 0L;
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Notifies the {@link ProgressMonitor} with the cumulative bytes read.
+     */
     @Override
     public int read() throws IOException {
         int read = content.read();
@@ -69,6 +97,11 @@ public class MonitoringInputStream extends InputStream {
         return read;
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Notifies the {@link ProgressMonitor} with the cumulative bytes read.
+     */
     @Override
     public int read(byte[] b) throws IOException {
         int read = content.read(b);
@@ -76,6 +109,11 @@ public class MonitoringInputStream extends InputStream {
         return read;
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Notifies the {@link ProgressMonitor} with the cumulative bytes read.
+     */
     @Override
     public int read(byte[] b, int off, int len) throws IOException {
         int read = content.read(b, off, len);
