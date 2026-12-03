@@ -81,7 +81,11 @@ class BodyBuilder {
             });
 
             MultipartBodyPublisher build = builder.build(o.getMonitor());
-            request.header("Content-Type", "multipart/form-data; boundary=" + build.boundary() + ";charset=" + o.getCharset());
+            String contentType = "multipart/form-data; boundary=" + build.boundary();
+            if (o.getCharset() != null) {
+                contentType = contentType + ";charset=" + o.getCharset();
+            }
+            request.header("Content-Type", contentType);
             return build;
         } catch (Exception e) {
             throw new UnirestException(e);
@@ -149,7 +153,8 @@ class BodyBuilder {
                         new PartPublisher(HttpRequest.BodyPublishers.ofByteArray((byte[]) part.getValue()), contentType), contentType, part.getHeaders());
             }
         } else {
-            builder.textPart(part.getName(), String.valueOf(part.getValue()), contentType, part.getHeaders());
+            Charset charset = o.getCharset() == null ? StandardCharsets.UTF_8 : o.getCharset();
+            builder.textPart(part.getName(), String.valueOf(part.getValue()), charset, contentType, part.getHeaders());
         }
     }
 
