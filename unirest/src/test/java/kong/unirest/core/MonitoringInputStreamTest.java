@@ -43,7 +43,7 @@ import java.util.zip.GZIPOutputStream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-class MonitorWrapperTest {
+class MonitoringInputStreamTest {
 
     private RecordingMonitor recorder;
     private TestRawResponse rawResponse;
