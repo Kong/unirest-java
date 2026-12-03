@@ -1,8 +1,8 @@
 /**
  * The MIT License
- *
+ * <p>
  * Copyright for portions of unirest-java are held by Kong Inc (c) 2013.
- *
+ * <p>
  * Permission is hereby granted, free of charge, to any person obtaining
  * a copy of this software and associated documentation files (the
  * "Software"), to deal in the Software without restriction, including
@@ -10,10 +10,10 @@
  * distribute, sublicense, and/or sell copies of the Software, and to
  * permit persons to whom the Software is furnished to do so, subject to
  * the following conditions:
- *
+ * <p>
  * The above copyright notice and this permission notice shall be
  * included in all copies or substantial portions of the Software.
- *
+ * <p>
  * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
  * EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
  * MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
@@ -41,6 +41,7 @@ import java.util.Scanner;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.*;
 
 class MonitoringInputStreamTest {
@@ -61,7 +62,7 @@ class MonitoringInputStreamTest {
 
     @Test
     void dontRecordTwice() {
-        String result = readStreamToString(stream);
+        var result = readStreamToString(stream);
 
         assertEquals("hello", result);
 
@@ -72,7 +73,8 @@ class MonitoringInputStreamTest {
 
     @Test
     void dontRecordTwice_directAccess() throws Exception {
-        while(stream.read() > -1){}
+        while (stream.read() > -1) {
+        }
 
         assertEquals(5, recorder.bytesWritten);
         assertEquals(5, recorder.totalBytes);
@@ -81,7 +83,7 @@ class MonitoringInputStreamTest {
 
     @Test
     void dontRecordTwice_directAccess_2() throws Exception {
-        byte[] buffer = new byte[5];
+        var buffer = new byte[5];
         assertEquals(5, stream.read(buffer));
         assertEquals(-1, stream.read(buffer));
 
@@ -92,7 +94,7 @@ class MonitoringInputStreamTest {
 
     @Test
     void dontRecordTwice_directAccess_3() throws Exception {
-        byte[] buffer = new byte[5];
+        var buffer = new byte[5];
         assertEquals(5, stream.read(buffer, 0, buffer.length));
         assertEquals(-1, stream.read(buffer, 0, buffer.length));
 
@@ -103,12 +105,13 @@ class MonitoringInputStreamTest {
 
     @Test
     void reportsEmptyDownloadOnce() throws Exception {
-        TestRawResponse emptyResponse = new TestRawResponse(null);
+        var emptyResponse = new TestRawResponse(null);
         emptyResponse.getHeaders().add("Content-Length", "0");
-        InputStream emptyStream = new MonitoringInputStream(
+
+        var emptyStream = new MonitoringInputStream(
                 new ByteArrayInputStream(new byte[0]), recorder, "", emptyResponse);
 
-        byte[] buffer = new byte[5];
+        var buffer = new byte[5];
         assertEquals(-1, emptyStream.read(buffer, 0, buffer.length));
         assertEquals(-1, emptyStream.read(buffer));
         assertEquals(-1, emptyStream.read());
@@ -120,7 +123,7 @@ class MonitoringInputStreamTest {
 
     @Test
     void progressAccumulatesAcrossPartialReads() throws Exception {
-        byte[] buffer = new byte[2];
+        var buffer = new byte[2];
         assertEquals(2, stream.read(buffer, 0, 2));
         assertEquals(2, stream.read(buffer));
         assertEquals('o', stream.read());
@@ -131,7 +134,7 @@ class MonitoringInputStreamTest {
 
     @Test
     void readsAtAnOffsetIntoTheBuffer() throws Exception {
-        byte[] buffer = new byte[7];
+        var buffer = new byte[7];
         assertEquals(5, stream.read(buffer, 2, 5));
 
         assertEquals("hello", new String(buffer, 2, 5));
@@ -140,7 +143,8 @@ class MonitoringInputStreamTest {
 
     @Test
     void defaultBulkMethodsAreMonitored() throws Exception {
-        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        var out = new ByteArrayOutputStream();
+
         stream.transferTo(out);
 
         assertEquals("hello", out.toString());
@@ -175,6 +179,7 @@ class MonitoringInputStreamTest {
     void pathConstructorUsesTheFileNameOnly() throws Exception {
         stream = new MonitoringInputStream(new ByteArrayInputStream("hi".getBytes()), recorder,
                 Paths.get("some", "dir", "download.bin"), rawResponse);
+
         stream.read();
 
         assertEquals("download.bin", recorder.fileName);
@@ -182,17 +187,19 @@ class MonitoringInputStreamTest {
 
     @Test
     void requiredArguments() {
-        InputStream in = new ByteArrayInputStream(new byte[0]);
+        var in = new ByteArrayInputStream(new byte[0]);
 
-        assertEquals("Original InputStream is required",
-                assertThrows(NullPointerException.class,
-                        () -> new MonitoringInputStream(null, recorder, "", rawResponse)).getMessage());
-        assertEquals("ProgressMonitor is required",
-                assertThrows(NullPointerException.class,
-                        () -> new MonitoringInputStream(in, null, "", rawResponse)).getMessage());
-        assertEquals("RawResponse is required",
-                assertThrows(NullPointerException.class,
-                        () -> new MonitoringInputStream(in, recorder, "", null)).getMessage());
+        assertThatThrownBy(() -> new MonitoringInputStream(null, recorder, "", rawResponse))
+                .isInstanceOf(NullPointerException.class)
+                .hasMessage("Original InputStream is required");
+
+        assertThatThrownBy(() -> new MonitoringInputStream(in, null, "", rawResponse))
+                .isInstanceOf(NullPointerException.class)
+                .hasMessage("ProgressMonitor is required");
+
+        assertThatThrownBy(() -> new MonitoringInputStream(in, recorder, "", null))
+                .isInstanceOf(NullPointerException.class)
+                .hasMessage("RawResponse is required");
     }
 
     @Test
@@ -206,8 +213,9 @@ class MonitoringInputStreamTest {
 
     @Test
     void emptyContentLengthReportsZeroTotal() throws Exception {
-        TestRawResponse response = new TestRawResponse(null);
+        var response = new TestRawResponse(null);
         response.getHeaders().add("Content-Length", "");
+
         stream = new MonitoringInputStream(new ByteArrayInputStream("hello".getBytes()), recorder, "", response);
         stream.readAllBytes();
 
@@ -216,8 +224,9 @@ class MonitoringInputStreamTest {
 
     @Test
     void contentLengthHeaderIsCaseInsensitive() throws Exception {
-        TestRawResponse response = new TestRawResponse(null);
+        var response = new TestRawResponse(null);
         response.getHeaders().add("content-length", "5");
+
         stream = new MonitoringInputStream(new ByteArrayInputStream("hello".getBytes()), recorder, "", response);
         stream.readAllBytes();
 
@@ -226,7 +235,7 @@ class MonitoringInputStreamTest {
 
     @Test
     void invalidContentLengthFailsConstruction() {
-        TestRawResponse response = new TestRawResponse(null);
+        var response = new TestRawResponse(null);
         response.getHeaders().add("Content-Length", "abc");
 
         assertThrows(NumberFormatException.class,
@@ -235,8 +244,9 @@ class MonitoringInputStreamTest {
 
     @Test
     void contentLengthLargerThanIntIsSupported() throws Exception {
-        TestRawResponse response = new TestRawResponse(null);
+        var response = new TestRawResponse(null);
         response.getHeaders().add("Content-Length", "5000000000");
+
         stream = new MonitoringInputStream(new ByteArrayInputStream("hello".getBytes()), recorder, "", response);
         stream.read();
 
@@ -253,12 +263,13 @@ class MonitoringInputStreamTest {
 
     @Test
     void readFailuresPropagateWithoutNotifying() {
-        InputStream failing = new InputStream() {
+        var failing = new InputStream() {
             @Override
             public int read() throws IOException {
                 throw new IOException("boom");
             }
         };
+
         stream = new MonitoringInputStream(failing, recorder, "", rawResponse);
 
         assertThrows(IOException.class, () -> stream.read());
@@ -269,22 +280,23 @@ class MonitoringInputStreamTest {
 
     @Test
     void decodedGzipContentIsMonitoredAgainstCompressedContentLength() throws Exception {
-        String original = "a".repeat(100);
-        byte[] zipped = gzip(original);
-        TestRawResponse response = new TestRawResponse(null);
+        var original = "a".repeat(100);
+        var zipped = gzip(original);
+        var decoded = new GZIPInputStream(new ByteArrayInputStream(zipped));
+        var response = new TestRawResponse(null);
         response.getHeaders().add("Content-Encoding", "gzip");
         response.getHeaders().add("Content-Length", String.valueOf(zipped.length));
-        InputStream decoded = new GZIPInputStream(new ByteArrayInputStream(zipped));
+
         stream = new MonitoringInputStream(decoded, recorder, "", response);
 
         assertEquals(original, new String(stream.readAllBytes()));
         assertEquals(100L, recorder.bytesWritten);
-        assertEquals((long) zipped.length, recorder.totalBytes);
+        assertEquals(zipped.length, recorder.totalBytes);
     }
 
     @Test
     void gzipContentTypeDoesNotTriggerDecompression() throws Exception {
-        byte[] zipped = gzip("hello");
+        var zipped = gzip("hello");
         rawResponse.type = "gzip";
         stream = new MonitoringInputStream(new ByteArrayInputStream(zipped), recorder, "", rawResponse);
 
@@ -303,7 +315,7 @@ class MonitoringInputStreamTest {
     @Test
     void constructionDoesNotTouchTheStream() throws Exception {
         rawResponse.type = "gzip";
-        InputStream broken = new InputStream() {
+        var broken = new InputStream() {
             @Override
             public int read() {
                 return -1;
@@ -342,7 +354,7 @@ class MonitoringInputStreamTest {
 
     @Test
     void markSupportedDelegates() {
-        InputStream noMark = new InputStream() {
+        var noMark = new InputStream() {
             @Override
             public int read() {
                 return -1;
@@ -371,7 +383,7 @@ class MonitoringInputStreamTest {
     }
 
     private static byte[] gzip(String value) throws IOException {
-        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        var out = new ByteArrayOutputStream();
         try (GZIPOutputStream gz = new GZIPOutputStream(out)) {
             gz.write(value.getBytes(StandardCharsets.UTF_8));
         }
@@ -379,8 +391,8 @@ class MonitoringInputStreamTest {
     }
 
     public static String readStreamToString(InputStream inputStream) {
-        Scanner scanner = new Scanner(inputStream).useDelimiter("\\A");
-        StringBuilder stringBuilder = new StringBuilder();
+        var scanner = new Scanner(inputStream).useDelimiter("\\A");
+        var stringBuilder = new StringBuilder();
         while (scanner.hasNext()) {
             stringBuilder.append(scanner.next());
         }
