@@ -636,4 +636,32 @@ class MultiPartFormPostingTest extends BddTest {
                         m.assertContentType("plain/text").assertBody("just a string"));
 
     }
+
+    @Test
+    void textPartsAreEncodedWithTheRequestCharset() {
+        Unirest.post(MockServer.POST)
+                .charset(java.nio.charset.StandardCharsets.ISO_8859_1)
+                .field("name", "\u00e9")
+                .field("file", rezFile("/test.txt"))
+                .asObject(RequestCapture.class)
+                .getBody()
+                .assertHeader("Content-Type", h -> h.assertParam("charset", "ISO-8859-1"))
+                .assertBodyPart("name", p -> p.assertSize(1));
+    }
+
+    @Test
+    void multipartWithNoCharsetDoesNotAdvertiseOne() {
+        Unirest.post(MockServer.POST)
+                .noCharset()
+                .field("name", "Mark")
+                .field("file", rezFile("/test.txt"))
+                .asObject(RequestCapture.class)
+                .getBody()
+                .assertParam("name", "Mark")
+                .assertHeader("Content-Type", h -> {
+                    h.assertMainValue("multipart/form-data");
+                    h.assertHasParam("boundary");
+                    org.junit.jupiter.api.Assertions.assertFalse(h.rawValue().contains("charset"), h.rawValue());
+                });
+    }
 }
