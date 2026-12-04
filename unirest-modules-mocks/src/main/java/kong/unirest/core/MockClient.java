@@ -372,7 +372,9 @@ public class MockClient implements Client {
      */
     public void reset() {
         routes.clear();
+        sses.clear();
         defaultResponse = null;
+        remoteSocket = null;
     }
 
     /**
