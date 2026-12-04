@@ -31,6 +31,12 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class DownloadProgressTest extends BddTest {
     @TempDir
@@ -83,4 +89,46 @@ class DownloadProgressTest extends BddTest {
         monitor.assertSpideyFileDownload("body");
     }
 
+    @Test
+    void gzippedDownloadIsDecompressedAndMonitored() {
+        byte[] body = Unirest.get(MockServer.GZIP)
+                .queryString("zipme", "up")
+                .downloadMonitor(monitor)
+                .asBytes()
+                .getBody();
+
+        String json = new String(body, StandardCharsets.UTF_8);
+        assertTrue(json.startsWith("{"), json);
+        assertTrue(json.contains("zipme"), json);
+        assertEquals(List.of((long) body.length), lastProgress("body"));
+    }
+
+    @Test
+    void gzippedFileDownloadIsDecompressedAndMonitored() throws Exception {
+        File file = Unirest.get(MockServer.GZIP)
+                .queryString("zipme", "up")
+                .downloadMonitor(monitor)
+                .asFile(targeFolder.getPath() + "/zipped.json")
+                .getBody();
+
+        String json = Files.readString(file.toPath());
+        assertTrue(json.startsWith("{"), json);
+        assertEquals(List.of(file.length()), lastProgress("zipped.json"));
+    }
+
+    @Test
+    void emptyGzippedDownloadIsMonitored() {
+        byte[] body = Unirest.post(MockServer.EMPTY_GZIP)
+                .downloadMonitor(monitor)
+                .asBytes()
+                .getBody();
+
+        assertEquals(0, body.length);
+        assertEquals(List.of(0L), monitor.get("body").progress);
+    }
+
+    private List<Long> lastProgress(String name) {
+        List<Long> progress = monitor.get(name).progress;
+        return progress.subList(progress.size() - 1, progress.size());
+    }
 }
