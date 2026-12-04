@@ -28,6 +28,7 @@ package kong.tests;
 import kong.unirest.core.MockEventStream;
 import kong.unirest.core.SseHandler;
 import kong.unirest.core.Unirest;
+import kong.unirest.core.UnirestException;
 import kong.unirest.core.java.Event;
 import org.junit.jupiter.api.Test;
 
@@ -123,6 +124,19 @@ public class SseTest extends Base {
         assertThat(handler.event)
                 .containsExactly(event1, comment, event2);
 
+    }
+
+    @Test
+    void resetClearsSseExpectations() {
+        var event = new Event("1", "message", "hello world");
+        client.expectSSE("http://wikipedia.org").thenReturn(event);
+        assertThat(Unirest.sse("http://wikipedia.org").connect()).contains(event);
+
+        client.reset();
+
+        assertThatThrownBy(() -> Unirest.sse("http://wikipedia.org").connect())
+                .isInstanceOf(UnirestException.class)
+                .hasMessage("SSE connection failed no matching expectations");
     }
 
     private class TestSseHandler implements SseHandler {
