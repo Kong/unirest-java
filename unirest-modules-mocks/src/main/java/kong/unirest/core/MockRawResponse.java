@@ -115,6 +115,9 @@ public class MockRawResponse implements RawResponse {
      */
     @Override
     public byte[] getContentAsBytes() {
+        if(response == null){
+            return new byte[]{};
+        }
         return response.getBytes(StandardCharsets.UTF_8);
     }
 
