@@ -69,6 +69,14 @@ class PathTest {
     }
 
     @Test
+    void defaultBaseIsNotAppliedToUrlsThatAlreadyHaveAScheme() {
+        assertEquals("wss://host/ws", new Path("wss://host/ws", "https://api.example.com").toString());
+        assertEquals("WS://host/ws", new Path("WS://host/ws", "https://api.example.com").toString());
+        assertEquals("https://other.com/a", new Path("https://other.com/a", "https://api.example.com").toString());
+        assertEquals("https://api.example.com/a", new Path("/a", "https://api.example.com").toString());
+    }
+
+    @Test
     void sameOriginIgnoresPathQueryAndCase() {
         Path p = new Path("https://Example.com/a?b=c", null);
 

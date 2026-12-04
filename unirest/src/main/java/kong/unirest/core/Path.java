@@ -38,6 +38,7 @@ import java.util.regex.Pattern;
  * Class for building a URI with query params
  */
 public class Path {
+    private static final Pattern ABSOLUTE_URL = Pattern.compile("^[a-zA-Z][a-zA-Z0-9+.-]*://.*", Pattern.DOTALL);
     private String url;
     private String rawPath;
 
@@ -55,7 +56,7 @@ public class Path {
      * @param defaultBasePath the default base
      */
     Path(String url, String defaultBasePath) {
-        if(defaultBasePath != null && url != null && !url.toLowerCase().startsWith("http")){
+        if(defaultBasePath != null && url != null && !ABSOLUTE_URL.matcher(url).matches()){
             String full = defaultBasePath + url;
             this.url = full;
             this.rawPath = full;
