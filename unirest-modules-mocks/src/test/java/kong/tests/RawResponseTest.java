@@ -37,6 +37,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class RawResponseTest extends Base {
@@ -90,6 +91,34 @@ class RawResponseTest extends Base {
         Unirest.get(path).thenConsume(raw -> {
             String i = raw.getContentAsString("UTF-8");
             assertEquals("hi", i);
+        });
+    }
+
+    @Test
+    void asStringPreservesNonAsciiBody() {
+        String body = "caf\u00e9";
+        client.expect(HttpMethod.GET, path).thenReturn(body);
+
+        assertEquals(body, Unirest.get(path).asString().getBody());
+    }
+
+    @Test
+    void asStringPreservesBodyWithExplicitResponseEncoding() {
+        String body = "caf\u00e9";
+        client.expect(HttpMethod.GET, path).thenReturn(body);
+
+        assertEquals(body, Unirest.get(path).responseEncoding("windows-1252").asString().getBody());
+    }
+
+    @Test
+    void rawBodyUsesUtf8() {
+        String body = "caf\u00e9";
+        client.expect(HttpMethod.GET, path).thenReturn(body);
+
+        Unirest.get(path).thenConsume(raw -> {
+            assertArrayEquals(body.getBytes(Charsets.UTF_8), raw.getContentAsBytes());
+            assertEquals(body, readToString(raw.getContent()));
+            assertEquals(body, readToString(raw.getContentReader()));
         });
     }
 

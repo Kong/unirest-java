@@ -40,8 +40,8 @@ import java.util.Objects;
  * {@link MockClient} to return predefined responses for mocked requests.
  * </p>
  * <p>
- * The response body is stored as a string and converted to the appropriate
- * format (bytes, stream, reader) when requested.
+ * The response body is stored as a string and encoded as UTF-8 when exposed as
+ * bytes, a stream, or a reader.
  * </p>
  *
  * @see RawResponse
@@ -107,7 +107,7 @@ public class MockRawResponse implements RawResponse {
      */
     @Override
     public InputStream getContent() {
-        return new ByteArrayInputStream(response.getBytes());
+        return new ByteArrayInputStream(getContentAsBytes());
     }
 
     /**
@@ -115,7 +115,7 @@ public class MockRawResponse implements RawResponse {
      */
     @Override
     public byte[] getContentAsBytes() {
-        return response.getBytes();
+        return response.getBytes(StandardCharsets.UTF_8);
     }
 
     /**
@@ -137,7 +137,8 @@ public class MockRawResponse implements RawResponse {
         if(Objects.isNull(response)){
             return null;
         }
-        return new String(response.getBytes(), tryGetCharset(charset));
+        Charset encoding = tryGetCharset(charset);
+        return new String(response.getBytes(encoding), encoding);
     }
 
     /**
@@ -158,7 +159,7 @@ public class MockRawResponse implements RawResponse {
      */
     @Override
     public InputStreamReader getContentReader() {
-        return new InputStreamReader(getContent());
+        return new InputStreamReader(getContent(), StandardCharsets.UTF_8);
     }
 
     /**
