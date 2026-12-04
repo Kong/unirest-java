@@ -25,9 +25,11 @@
 
 package kong.tests;
 
-import kong.unirest.core.HttpMethod;
-import kong.unirest.core.Unirest;
+import kong.unirest.core.*;
 import org.junit.jupiter.api.Test;
+
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -42,5 +44,43 @@ class AsyncTest extends Base {
         assertEquals("Hey Ma", body);
 
         client.verifyAll();
+    }
+
+
+    @Test
+    void callbackReceivesTheMockedResponse() throws Exception {
+        client.expect(HttpMethod.GET, path).thenReturn("Hey Ma");
+        var received = new CompletableFuture<HttpResponse<String>>();
+
+        Unirest.get(path).asStringAsync(response -> {
+            received.complete(response);
+        });
+
+        // times out if the callback is never invoked
+        assertEquals("Hey Ma", received.get(5, TimeUnit.SECONDS).getBody());
+        client.verifyAll();
+    }
+
+    @Test
+    void callbackIsToldAboutFailures() throws Exception {
+        client.expect(HttpMethod.GET, path).thenReturn(() -> {
+            throw new UnirestException("boom");
+        });
+        var received = new CompletableFuture<UnirestException>();
+
+        Unirest.get(path).asStringAsync(new Callback<>() {
+            @Override
+            public void completed(HttpResponse<String> response) {
+                received.completeExceptionally(new AssertionError("expected a failure"));
+            }
+
+            @Override
+            public void failed(UnirestException e) {
+                received.complete(e);
+            }
+        });
+
+        var error = received.get(5, TimeUnit.SECONDS);
+        assertEquals(true, error.getMessage().contains("boom"));
     }
 }
