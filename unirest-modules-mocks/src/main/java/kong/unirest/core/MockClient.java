@@ -196,7 +196,14 @@ public class MockClient implements Client {
                                                           Function<RawResponse, HttpResponse<T>> transformer,
                                                           CompletableFuture<HttpResponse<T>> callback,
                                                           Class<?> resultTypes) {
-        return CompletableFuture.supplyAsync(() -> request(request, transformer, resultTypes));
+        return CompletableFuture.supplyAsync(() -> request(request, transformer, resultTypes))
+                .whenComplete((response, error) -> {
+                    if (error != null) {
+                        callback.completeExceptionally(error);
+                    } else {
+                        callback.complete(response);
+                    }
+                });
     }
 
     /**
