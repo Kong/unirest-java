@@ -46,6 +46,7 @@ class Invocation implements Expectation {
     private ExpectedResponseRecord expectedResponse = new ExpectedResponseRecord(this);
     private Function<HttpRequest<?>, ExpectedResponse> functionalResponse = r -> expectedResponse;
     private Times expectedTimes = Times.atLeastOnce();
+    private Invocation parent;
 
     public Invocation(Routes routes){
         this.routes = routes;
@@ -91,10 +92,25 @@ class Invocation implements Expectation {
         this.functionalResponse = fun;
     }
 
+    // a per-route view of the default response: same response, its own request log
+    Invocation forRoute(Routes route) {
+        Invocation child = new Invocation(route, this);
+        child.parent = this;
+        return child;
+    }
+
+
+    public void log(HttpRequest request) {
+        this.requests.add(request);
+        if (parent != null) {
+            parent.log(request);
+        }
+    }
+
     RawResponse getResponse(Config config, HttpRequest request) {
         return tryCast(functionalResponse.apply(request), ExpectedResponseRecord.class)
                 .map(e -> {
-                    e.setExpectation(this);
+                    e.setExpectation(parent == null ? this : parent);
                     return e.toRawResponse(config, request);
                 })
                 .orElseThrow(() -> new UnirestException("No Result Configured For Response"));
@@ -108,10 +124,6 @@ class Invocation implements Expectation {
                     return h1;
                 })
                 .orElseGet(Headers::new);
-    }
-
-    public void log(HttpRequest request) {
-        this.requests.add(request);
     }
 
     @Override
@@ -164,9 +176,11 @@ class Invocation implements Expectation {
     }
 
     private String details() {
-        var sb  = new StringBuilder(routes.getMethod().name())
-                .append(" ")
-                .append(routes.getPath()).append(lineSeparator());
+        var sb = new StringBuilder(routes == null
+                ? "Default response"
+                : routes.getMethod().name() + " " + routes.getPath())
+                .append(lineSeparator());
+        
         if(expectedHeaders.size() > 0){
             sb.append("Headers:\n");
             sb.append(expectedHeaders);

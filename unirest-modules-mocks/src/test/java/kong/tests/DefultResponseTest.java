@@ -29,8 +29,9 @@ import kong.unirest.core.*;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
-public class DefultResponseTest {
+public class DefultResponseTest extends Base {
 
     @Test
     void defaultResponseWorksWithHeaders(){
@@ -44,5 +45,30 @@ public class DefultResponseTest {
                 .asEmpty();
 
         assertThat(response.getStatus()).isEqualTo(500);
+    }
+
+    @Test
+    void invocationsAreCountedPerUrlWhenUsingTheDefaultResponse() {
+        client.defaultResponse().thenReturn("default");
+
+        assertEquals("default", Unirest.get(path).asString().getBody());
+        assertEquals("default", Unirest.get(otherPath).asString().getBody());
+        assertEquals("default", Unirest.get(otherPath).asString().getBody());
+
+        // each URL should only count its own requests
+        client.assertThat(HttpMethod.GET, path).wasInvokedTimes(1);
+        client.assertThat(HttpMethod.GET, otherPath).wasInvokedTimes(2);
+    }
+
+    @Test
+    void verifyingTheDefaultResponseCountsRequestsToAllUrls() {
+        var defaultResponse = client.defaultResponse();
+        defaultResponse.thenReturn("default");
+
+        Unirest.get(path).asString();
+        Unirest.get(otherPath).asString();
+        Unirest.get(otherPath).asString();
+
+        defaultResponse.verify(Times.exactly(3));
     }
 }
