@@ -80,7 +80,7 @@ class CacheManager {
         return asyncWrapper;
     }
 
-    private class CacheWrapper implements Client {
+    public class CacheWrapper implements Client {
 
         @Override
         public Object getClient() {
