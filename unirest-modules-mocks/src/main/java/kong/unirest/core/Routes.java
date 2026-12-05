@@ -81,7 +81,7 @@ class Routes implements Assert {
 
     boolean matches(HttpMethod httpMethod, Path url) {
         return this.method.equals(httpMethod)
-                && this.path.equals(url.baseUrl());
+                && (this.path == null  || this.path.equals(url.baseUrl()));
     }
 
     private Optional<Invocation> getBestMatch(HttpRequest request) {

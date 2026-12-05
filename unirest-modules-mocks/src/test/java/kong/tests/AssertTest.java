@@ -33,6 +33,7 @@ import java.util.function.Supplier;
 
 import static kong.unirest.core.HttpMethod.GET;
 import static kong.unirest.core.HttpMethod.POST;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.*;
 
 class AssertTest extends Base {
@@ -102,13 +103,27 @@ class AssertTest extends Base {
     }
 
     @Test
-    public void expectAnyPath(){
+    void expectAnyPath(){
         client.expect(HttpMethod.GET)
                 .thenReturn("woh");
 
-        Unirest.get(path).asEmpty();
+        var result = Unirest.get(path).asString();
 
         client.verifyAll();
+
+        assertThat(result.getBody())
+                .isEqualTo("woh");
+    }
+
+    @Test
+    void expectingTwice() {
+        client.expect(HttpMethod.GET).thenReturn("woh");
+        client.expect(HttpMethod.GET).thenReturn("woop");
+
+        var result = Unirest.get(path).asString();
+
+        assertThat(result.getBody())
+                .isEqualTo("woh");
     }
 
     @Test
