@@ -59,4 +59,16 @@ public class DefultResponseTest extends Base {
         client.assertThat(HttpMethod.GET, path).wasInvokedTimes(1);
         client.assertThat(HttpMethod.GET, otherPath).wasInvokedTimes(2);
     }
+
+    @Test
+    void verifyingTheDefaultResponseCountsRequestsToAllUrls() {
+        var defaultResponse = client.defaultResponse();
+        defaultResponse.thenReturn("default");
+
+        Unirest.get(path).asString();
+        Unirest.get(otherPath).asString();
+        Unirest.get(otherPath).asString();
+
+        defaultResponse.verify(Times.exactly(3));
+    }
 }

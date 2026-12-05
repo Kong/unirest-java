@@ -45,7 +45,7 @@ class Routes implements Assert {
         this.method = request.getHttpMethod();
         this.path = p.baseUrl();
         if(defaultResponse != null){
-            invokes.add(defaultResponse);
+            invokes.add(defaultResponse.forRoute(this));
         } else {
             invokes.add(new Invocation(this, request));
         }
