@@ -164,7 +164,7 @@ public class MockClient implements Client {
         Config c = this.config.get();
         c.getUniInterceptor().onRequest(request, c);
         MetricContext metric = c.getMetric().begin(request.toSummary());
-        RawResponse response = exp.exchange(request, c);
+        RawResponse response = exp.exchange(request, c, defaultResponse);
         metric.complete(new ResponseSummary(response), null);
         HttpResponse<T> rez = transformer.apply(response);
         c.getUniInterceptor().onResponse(rez, request.toSummary(), c);

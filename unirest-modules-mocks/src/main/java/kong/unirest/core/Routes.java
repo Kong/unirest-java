@@ -68,15 +68,19 @@ class Routes implements Assert {
                 && (this.path == null || this.path.equalsIgnoreCase(p.baseUrl()));
     }
 
-    RawResponse exchange(HttpRequest request, Config config) {
+    RawResponse exchange(HttpRequest request, Config config, Invocation defaultResponse) {
         return getBestMatch(request)
-                .map(invocation -> invocation.getResponse(config, request))
-                .orElseGet(() -> {
-                    Invocation i = new Invocation(this);
-                    i.log(request);
-                    invokes.add(i);
-                    return i.getResponse(config, request);
-                });
+                .orElseGet(() -> addFallback(request, defaultResponse))
+                .getResponse(config, request);
+    }
+
+    private Invocation addFallback(HttpRequest request, Invocation defaultResponse) {
+        Invocation fallback = defaultResponse == null
+                ? new Invocation(this)
+                : defaultResponse.forRoute(this);
+        fallback.log(request);
+        invokes.add(fallback);
+        return fallback;
     }
 
     boolean matches(HttpMethod httpMethod, Path url) {
