@@ -71,4 +71,15 @@ public class DefultResponseTest extends Base {
 
         defaultResponse.verify(Times.exactly(3));
     }
+
+    @Test
+    void consultTheDefaultWhenAllExpectsMiss() {
+        client.defaultResponse().withStatus(500);
+        client.expect(HttpMethod.GET).header("q","w");
+
+        var response = Unirest.get("http://localhost").asEmpty();
+
+        assertThat(response.getStatus()).isEqualTo(500);
+
+    }
 }
