@@ -140,6 +140,19 @@ class AssertTest extends Base {
     }
 
     @Test
+    void canExpectQueryParamsInPath() {
+        client.expect(GET, path + "?monster=grover");
+
+        Unirest.get(path).asEmpty();
+
+        assertException(() -> client.verifyAll());
+
+        Unirest.get(path).queryString("monster", "grover").asEmpty();
+
+        client.verifyAll();
+    }
+
+    @Test
     void expectBody() {
         client.expect(POST, path)
                 .body("foo")

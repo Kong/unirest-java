@@ -308,7 +308,11 @@ public class MockClient implements Client {
         if(!this.routes.contains(exp)) {
             this.routes.add(exp);
         }
-        return exp.newExpectation();
+        Expectation ex = exp.newExpectation();
+        QueryParams.fromURI(path)
+                .getQueryParams()
+                .forEach(n -> ex.queryString(n.getName(), n.getValue()));
+        return ex;
     }
 
     /**
