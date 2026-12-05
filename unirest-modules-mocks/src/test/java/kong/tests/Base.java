@@ -42,6 +42,8 @@ public class Base {
 
     @BeforeEach
     public void setUp() {
+        MockClient.clear();
+        Unirest.config().reset();
         client = MockClient.register();
         Unirest.config().setObjectMapper(new GsonObjectMapper());
     }

@@ -28,12 +28,49 @@ package kong.tests;
 import kong.unirest.core.MockClient;
 import kong.unirest.core.Unirest;
 import kong.unirest.core.UnirestInstance;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class RegistrationTest {
+
+    @AfterEach
+    void tearDown(){
+        Unirest.shutDown();
+        MockClient.clear();
+    }
+    
+    @Test
+    void canClear() {
+        assertFalse(MockClient.isRegistered());
+
+        MockClient.register();
+
+        assertTrue(MockClient.isRegistered());
+
+        MockClient.clear();
+
+        assertFalse(MockClient.isRegistered());
+    }
+
+    @Test
+    void canClearWithCache() {
+        assertFalse(MockClient.isRegistered());
+
+        MockClient.register();
+
+        assertTrue(MockClient.isRegistered());
+
+        Unirest.config().cacheResponses(true);
+
+        assertTrue(MockClient.isRegistered());
+
+        MockClient.clear();
+
+        assertFalse(MockClient.isRegistered());
+    }
 
     @Test
     void canRegisterThePrimaryInstance() {

@@ -146,9 +146,26 @@ public class MockClient implements Client {
      * @param unirest the instance to clear the mock client from
      */
     public static void clear(UnirestInstance unirest) {
-        if(unirest.config().getClient() instanceof MockClient){
+        if(isRegistered(unirest)){
             unirest.config().httpClient((Client) null);
         }
+    }
+
+    /**
+     * @return if the MockClient is currently registered on the primary instance
+     */
+    public  static boolean isRegistered(){
+        return isRegistered(Unirest.primaryInstance());
+    }
+
+    /**
+     * Checks if the MockClient is registered on a instance
+     * @param unirest a unirest instance
+     * @return the indication
+     */
+    public static boolean isRegistered(UnirestInstance unirest) {
+        var client = unirest.config().getClient();
+        return client instanceof MockClient || client.getClient() instanceof MockClient;
     }
 
     /**
