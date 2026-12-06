@@ -26,17 +26,36 @@
 package kong.unirest.core;
 
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Locale;
 
 import static java.util.Arrays.asList;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.*;
 
 class HeadersTest {
+    private static final Locale defaultLocale = Locale.getDefault();
 
     private final String ls = System.lineSeparator();
+
+    @AfterEach
+    void tearDown() {
+        Locale.setDefault(defaultLocale);
+    }
+
+    @Test
+    void sizeCountsNamesThatDifferOnlyByCaseOnce_whenDefaultLocaleIsTurkish() {
+        Locale.setDefault(Locale.forLanguageTag("tr"));
+
+        Headers h = new Headers();
+        h.add("ACCEPT-ENCODING", "gzip");
+        h.add("accept-encoding", "br");
+
+        assertEquals(1, h.size());
+    }
 
     @Test
     void canGetHeaders() {

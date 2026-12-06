@@ -25,6 +25,7 @@
 
 package kong.unirest.core;
 
+import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -61,7 +62,7 @@ public abstract class RawResponseBase implements RawResponse {
 
         Matcher m = CHARSET_PATTERN.matcher(contentType);
         if (m.find()) {
-            return m.group(1).trim().toUpperCase();
+            return m.group(1).trim().toUpperCase(Locale.ROOT);
         }
         return null;
     }

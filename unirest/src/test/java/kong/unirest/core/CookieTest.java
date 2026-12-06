@@ -24,11 +24,20 @@
  */
 package kong.unirest.core;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+
+import java.util.Locale;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 class CookieTest {
+    private static final Locale defaultLocale = Locale.getDefault();
+
+    @AfterEach
+    void tearDown() {
+        Locale.setDefault(defaultLocale);
+    }
 
     @Test
     void headerSerielizationOnlyIncludesNameAndValue(){
@@ -38,6 +47,20 @@ class CookieTest {
 
         assertThat(cookie.toHeaderValue())
                 .isEqualTo("name=value");
+    }
+
+    @Test
+    void attributeNamesAreCaseInsensitive_whenDefaultLocaleIsTurkish() {
+        Locale.setDefault(Locale.forLanguageTag("tr"));
+
+        var cookie = new Cookie("sid=42; DOMAIN=example.com; PATH=/admin; SAMESITE=Strict; PARTITIONED; SECURE; HTTPONLY");
+
+        assertThat(cookie.getDomain()).isEqualTo("example.com");
+        assertThat(cookie.getPath()).isEqualTo("/admin");
+        assertThat(cookie.getSameSite()).isEqualTo(Cookie.SameSite.Strict);
+        assertThat(cookie.isPartitioned()).isTrue();
+        assertThat(cookie.isSecure()).isTrue();
+        assertThat(cookie.isHttpOnly()).isTrue();
     }
 
 }

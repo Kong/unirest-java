@@ -25,17 +25,21 @@
 
 package kong.unirest.core;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.Locale;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class ResponseUtilsTest {
+    private static final Locale defaultLocale = Locale.getDefault();
     @Mock
     private Config config;
     @InjectMocks
@@ -58,11 +62,24 @@ class ResponseUtilsTest {
     }
 
     @Test
+    void contentTypeWhenYouGotIt_whenDefaultLocaleIsTurkish() {
+        Locale.setDefault(Locale.forLanguageTag("tr"));
+
+        assertEquals("ISO-8859-1", getCharSet("Content-Type: text/html; charset=iso-8859-1"));
+        assertEquals("WINDOWS-1252", getCharSet("Content-Type: text/html; charset=windows-1252"));
+    }
+
+    @Test
     void changeTheDefault() {
         defaultEncoding("KINGON-1");
         assertEquals("KINGON-1", getCharSet(null));
         defaultEncoding("SINDARIN-42");
         assertEquals("SINDARIN-42", getCharSet(null));
+    }
+
+    @AfterEach
+    void tearDown() {
+        Locale.setDefault(defaultLocale);
     }
 
     private void defaultEncoding(String t) {
