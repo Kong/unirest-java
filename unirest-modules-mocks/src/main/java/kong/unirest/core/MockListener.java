@@ -164,10 +164,17 @@ public class MockListener implements WebSocket.Listener {
      * @param last    whether this was expected to be the last message in a sequence
      * @throws UnirestAssertion if no matching message was received
      */
-    public void assertReceivedMessage(Object message, boolean last) {
+    public MockListener assertReceivedMessage(Object message, boolean last) {
         if(!messagesReceived.stream().anyMatch(e -> Objects.equals(e.data, message) && Objects.equals(e.last, last))){
-            throw new UnirestAssertion("Did not receive any message: [%s : %s] ", message, last);
+
+            var base = new StringBuffer("Did not receive any message: ")
+                    .append(new Message(message, last))
+                    .append("\n").append("but received: ").append("\n")
+                    .append(messagesReceived);
+
+            throw new UnirestAssertion(base.toString());
         }
+        return this;
     }
 
     /**
@@ -177,13 +184,14 @@ public class MockListener implements WebSocket.Listener {
      * @param message the expected close reason message
      * @throws UnirestAssertion if the connection is still open or was closed with different status/message
      */
-    public void assertIsClosed(int status, String message) {
+    public MockListener assertIsClosed(int status, String message) {
         if(open){
             throw new UnirestAssertion("Expected to be closed but was not");
         } else if (closedStatus != status || !Objects.equals(closedMessage, message)){
             throw new UnirestAssertion("Incorrect Closed Status/Message. Expected [%s : %s] but got [%s : %s]",
                     status, message, closedStatus, closedMessage);
         }
+        return this;
     }
 
     /**
@@ -196,10 +204,11 @@ public class MockListener implements WebSocket.Listener {
      * @param message the expected ping message content
      * @throws UnirestAssertion if no ping was received or the content doesn't match
      */
-    public void assertPing(ByteBuffer message) {
+    public MockListener assertPing(ByteBuffer message) {
         if(!Objects.equals(ping, message)){
             throw new UnirestAssertion("Expected Ping Call with buffer %s but got %s", message, ping);
         }
+        return this;
     }
 
     /**
@@ -208,10 +217,11 @@ public class MockListener implements WebSocket.Listener {
      * @param message the expected pong message content
      * @throws UnirestAssertion if no pong was received or the content doesn't match
      */
-    public void assertPong(ByteBuffer message) {
+    public MockListener assertPong(ByteBuffer message) {
         if(!message.equals(pong)){
             throw new UnirestAssertion("Expected Pong Message %s but got %s", message, pong);
         }
+        return this;
     }
 
     /**
@@ -219,10 +229,11 @@ public class MockListener implements WebSocket.Listener {
      *
      * @throws UnirestAssertion if the connection is closed
      */
-    public void assertIsOpen() {
+    public MockListener assertIsOpen() {
         if(!open){
             throw new UnirestAssertion("Expected socket to be open but was closed.");
         }
+        return this;
     }
 
     /**
@@ -241,6 +252,15 @@ public class MockListener implements WebSocket.Listener {
         public Message(Object data, boolean last) {
             this.data = data;
             this.last = last;
+        }
+
+
+        @Override
+        public String toString() {
+            return "Message{" +
+                    "data=" + data +
+                    ", last=" + last +
+                    '}';
         }
     }
 }

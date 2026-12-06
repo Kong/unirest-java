@@ -51,6 +51,7 @@ public class Base {
     @AfterEach
     void tearDown() {
         MockClient.clear();
+        Unirest.shutDown();
     }
 
     public static void assertException(ExRunnable runnable, String message) {
