@@ -28,6 +28,7 @@ package kong.unirest.core.java;
 import kong.unirest.core.*;
 
 
+import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.InputStream;
@@ -181,8 +182,18 @@ class BodyBuilder {
         } else if (InputStream.class.isAssignableFrom(bodyPart.getPartType())) {
             return createInputStreamBody(b, bodyPart);
         }else {
-            return HttpRequest.BodyPublishers.ofByteArray((byte[]) bodyPart.getValue());
+            return createByteArrayBody(b, (byte[]) bodyPart.getValue());
         }
+    }
+
+    private HttpRequest.BodyPublisher createByteArrayBody(Body b, byte[] bytes) {
+        if(b.getMonitor() != null && bytes.length > 0){
+            return HttpRequest.BodyPublishers.fromPublisher(
+                    HttpRequest.BodyPublishers.ofInputStream(
+                            () -> new MonitorWrapper(new ByteArrayInputStream(bytes), b.getMonitor())),
+                    bytes.length);
+        }
+        return HttpRequest.BodyPublishers.ofByteArray(bytes);
     }
 
     private HttpRequest.BodyPublisher createInputStreamBody(Body b, BodyPart bodyPart) {
@@ -196,6 +207,10 @@ class BodyBuilder {
 
     private HttpRequest.BodyPublisher createStringBody(Body b, BodyPart bodyPart) {
         Charset charset = b.getCharset();
+        if (b.getMonitor() != null) {
+            String value = (String) bodyPart.getValue();
+            return createByteArrayBody(b, value.getBytes(charset == null ? StandardCharsets.UTF_8 : charset));
+        }
         if (charset == null) {
             return HttpRequest.BodyPublishers.ofString((String) bodyPart.getValue());
         }

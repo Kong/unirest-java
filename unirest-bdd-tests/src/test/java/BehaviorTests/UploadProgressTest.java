@@ -30,10 +30,12 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.io.FileInputStream;
+import java.nio.file.Files;
 
 import static java.util.Arrays.asList;
 import static BehaviorTests.TestUtil.rezFile;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class UploadProgressTest extends BddTest {
 
@@ -95,6 +97,29 @@ public class UploadProgressTest extends BddTest {
                 .asEmpty();
 
         monitor.assertSpideyFileUpload("body");
+    }
+
+    @Test
+    void canUseWithByteArrayBody() throws Exception {
+        Unirest.post(MockServer.POST)
+                .body(Files.readAllBytes(monitor.spidey.toPath()))
+                .uploadMonitor(monitor)
+                .asEmpty();
+
+        monitor.assertSpideyFileUpload("body");
+    }
+
+    @Test
+    void canUseWithStringBody() throws Exception {
+        String content = "x".repeat(100_000);
+        Unirest.post(MockServer.POST)
+                .body(content)
+                .uploadMonitor(monitor)
+                .asEmpty();
+
+        var stat = monitor.get("body");
+        assertEquals(100_000L, stat.total);
+        assertTrue(stat.timesCalled > 1);
     }
 
     private void assertOtherFileUpload() {
