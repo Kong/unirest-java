@@ -141,6 +141,13 @@ class CacheManagerTest {
     }
 
     @Test
+    void asObjectAsyncWithFunctionDoesNotShareCacheKeyWithJson() {
+        var c = new Config().cacheResponses(true).httpClient(client);
+        new HttpRequestNoBody(c, GET, "/").asObjectAsync(r -> "x");
+        assertEquals(Object.class, client.lastResultType);
+    }
+
+    @Test
     void responsesAreDifferentForDifferentTypes() {
         assertNotSame(
                 cache.wrap(client).request(new HttpRequestNoBody(config, GET, "/"), r -> new StringResponse(new TestRawResponse(config), ""), String.class),
@@ -215,10 +222,12 @@ class CacheManagerTest {
 
     private static class MockClient implements Client {
         public int invokes = 0;
+        public Class<?> lastResultType;
         private CompletableFuture asyncResponse;
         @Override
         public <T> CompletableFuture<HttpResponse<T>> request(HttpRequest request, Function<RawResponse, HttpResponse<T>> transformer, CompletableFuture<HttpResponse<T>> callback, Class<?> resultType) {
             invokes++;
+            lastResultType = resultType;
             return asyncResponse == null ? new CompletableFuture<>() : asyncResponse;
         }
 

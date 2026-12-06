@@ -268,7 +268,7 @@ abstract class BaseRequest<R extends HttpRequest> implements HttpRequest<R> {
 
     @Override
     public <T> CompletableFuture<HttpResponse<T>> asObjectAsync(Function<RawResponse, T> function) {
-        return requestAsync(this, funcResponse(function), new CompletableFuture<>(), JsonNode.class);
+        return requestAsync(this, funcResponse(function), new CompletableFuture<>(), Object.class);
     }
 
     @Override
