@@ -91,12 +91,16 @@ class MockListenerTest {
     @Test
     void assertTextMessage() {
         assertAssertionThrown(() -> listener.assertReceivedMessage("Hail Sithis!", false),
-                "Did not receive any message: [Hail Sithis! : false] ");
+                "Did not receive any message: Message{data=Hail Sithis!, last=false}\n" +
+                        "but received: \n" +
+                        "[]");
 
         listener.onText(socket, "Hail Sithis!", true);
 
         assertAssertionThrown(() -> listener.assertReceivedMessage("Hail Sithis!", false),
-                "Did not receive any message: [Hail Sithis! : false] ");
+                "Did not receive any message: Message{data=Hail Sithis!, last=false}\n" +
+                        "but received: \n" +
+                        "[Message{data=Hail Sithis!, last=true}]");
 
         listener.assertReceivedMessage("Hail Sithis!", true);
     }
@@ -106,12 +110,16 @@ class MockListenerTest {
         var buf = ByteBuffer.wrap("Hail Sithis!".getBytes());
 
         assertAssertionThrown(() -> listener.assertReceivedMessage(buf, false),
-                "Did not receive any message: [java.nio.HeapByteBuffer[pos=0 lim=12 cap=12] : false] ");
+                "Did not receive any message: Message{data=java.nio.HeapByteBuffer[pos=0 lim=12 cap=12], last=false}\n" +
+                        "but received: \n" +
+                        "[]");
 
         listener.onBinary(socket, buf, true);
 
         assertAssertionThrown(() -> listener.assertReceivedMessage(buf, false),
-                "Did not receive any message: [java.nio.HeapByteBuffer[pos=0 lim=12 cap=12] : false] ");
+                "Did not receive any message: Message{data=java.nio.HeapByteBuffer[pos=0 lim=12 cap=12], last=false}\n" +
+                        "but received: \n" +
+                        "[Message{data=java.nio.HeapByteBuffer[pos=0 lim=12 cap=12], last=true}]");
 
         listener.assertReceivedMessage(buf, true);
     }
