@@ -31,6 +31,8 @@ import java.net.HttpCookie;
 import java.net.URI;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
 /**
@@ -43,24 +45,47 @@ import java.util.stream.Collectors;
  * and like browsers (RFC 6265bis section 5.7) it ignores cookies from a non-https response
  * that are Secure or would replace a Secure cookie.
  * </p>
+ * <p>
+ * Cookies that were set without a Domain attribute are only returned for the host that set
+ * them (RFC 6265 section 5.4), not for its subdomains, when they are added through
+ * {@link #add(URI, HttpCookie, boolean)}, which the client's CookieManager does.
+ * </p>
  */
 public class DomainBoundaryCookieStore implements CookieStore {
 
     private final CookieStore store = new CookieManager().getCookieStore();
+    private final Set<HttpCookie> hostOnly = ConcurrentHashMap.newKeySet();
 
     @Override
     public void add(URI uri, HttpCookie cookie) {
+        add(uri, cookie, false);
+    }
+
+    /**
+     * Adds a cookie, remembering whether it was set without a Domain attribute. Such host-only
+     * cookies are only returned by {@link #get(URI)} for the host that set them.
+     * @param uri the URI of the response that set the cookie
+     * @param cookie the cookie
+     * @param hostOnlyCookie true if the Set-Cookie header had no Domain attribute
+     */
+    public void add(URI uri, HttpCookie cookie, boolean hostOnlyCookie) {
         if (uri != null && !"https".equalsIgnoreCase(uri.getScheme())
                 && (cookie.getSecure() || replacesASecureCookie(cookie))) {
             return;
         }
         store.add(uri, cookie);
+        hostOnly.remove(cookie);
+        if (hostOnlyCookie && !cookie.hasExpired()) {
+            hostOnly.add(cookie);
+        }
     }
 
     @Override
     public List<HttpCookie> get(URI uri) {
+        hostOnly.removeIf(HttpCookie::hasExpired);
         return store.get(uri).stream()
                 .filter(cookie -> !matchesPartOfALabel(cookie.getDomain(), uri.getHost()))
+                .filter(cookie -> !hostOnly.contains(cookie) || isHost(cookie.getDomain(), uri.getHost()))
                 .collect(Collectors.toList());
     }
 
@@ -76,11 +101,13 @@ public class DomainBoundaryCookieStore implements CookieStore {
 
     @Override
     public boolean remove(URI uri, HttpCookie cookie) {
+        hostOnly.remove(cookie);
         return store.remove(uri, cookie);
     }
 
     @Override
     public boolean removeAll() {
+        hostOnly.clear();
         return store.removeAll();
     }
 
@@ -111,6 +138,11 @@ public class DomainBoundaryCookieStore implements CookieStore {
         }
         return path.equals(cookiePath)
                 || (path.startsWith(cookiePath) && (cookiePath.endsWith("/") || path.charAt(cookiePath.length()) == '/'));
+    }
+
+    // the CookieManager gives cookies from a dotless host such as localhost the domain host.local
+    private static boolean isHost(String domain, String host) {
+        return host != null && (domain.equalsIgnoreCase(host) || domain.equalsIgnoreCase(host + ".local"));
     }
 
     private static boolean matchesPartOfALabel(String domain, String host) {

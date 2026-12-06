@@ -104,6 +104,52 @@ class JavaClientBuilderTest {
     }
 
     @Test
+    void cookiesWithoutADomainAreOnlySentToTheHostThatSetThem() throws Exception {
+        for (String cookie : List.of("session=abc", "session=abc; Path=/", "session=abc; Expires=Fri, 01 Jan 2100 00:00:00 GMT")) {
+            var cookies = cookieHandler(getConfig());
+
+            setCookies(cookies, "http://bank.example/login", cookie);
+
+            assertThat(cookiesSentTo(cookies, "http://bank.example/")).as(cookie).containsExactly("session=abc");
+            assertThat(cookiesSentTo(cookies, "http://BANK.example/")).as(cookie).containsExactly("session=abc");
+            assertThat(cookiesSentTo(cookies, "http://evil.bank.example/")).as(cookie).isEmpty();
+            assertThat(cookiesSentTo(cookies, "http://deep.evil.bank.example/")).as(cookie).isEmpty();
+        }
+    }
+
+    @Test
+    void cookiesWithoutADomainStillWorkForDotlessHosts() throws Exception {
+        var cookies = cookieHandler(getConfig());
+
+        setCookies(cookies, "http://localhost:8080/login", "session=abc");
+
+        assertThat(cookiesSentTo(cookies, "http://localhost:8080/")).containsExactly("session=abc");
+        assertThat(cookiesSentTo(cookies, "http://localhost/")).containsExactly("session=abc");
+    }
+
+    @Test
+    void aLaterSetCookieDecidesWhetherTheCookieGoesToSubdomains() throws Exception {
+        var cookies = cookieHandler(getConfig());
+
+        setCookies(cookies, "http://bank.example/", "session=abc");
+        setCookies(cookies, "http://bank.example/", "session=def; Domain=bank.example");
+        assertThat(cookiesSentTo(cookies, "http://www.bank.example/")).containsExactly("session=def");
+
+        setCookies(cookies, "http://bank.example/", "session=ghi");
+        assertThat(cookiesSentTo(cookies, "http://www.bank.example/")).isEmpty();
+        assertThat(cookiesSentTo(cookies, "http://bank.example/")).containsExactly("session=ghi");
+    }
+
+    @Test
+    void aCustomStoreKeepsTheJdkBehaviour() throws Exception {
+        var cookies = cookieHandler(getConfig().cookieStore(new CookieManager().getCookieStore()));
+
+        setCookies(cookies, "http://bank.example/", "session=abc");
+
+        assertThat(cookiesSentTo(cookies, "http://www.bank.example/")).containsExactly("session=abc");
+    }
+
+    @Test
     void secureCookiesAreNotAcceptedFromAnInsecureResponse() throws Exception {
         var cookies = cookieHandler(getConfig());
 
