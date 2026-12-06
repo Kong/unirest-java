@@ -23,11 +23,9 @@
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
 
-package kong.tests;
+package kong.unirest.core;
 
 
-import kong.unirest.core.MockWebSocket;
-import kong.unirest.core.SocketSet;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 

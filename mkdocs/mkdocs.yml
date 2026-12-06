@@ -41,6 +41,7 @@ nav:
     - Server Sent Events: server-sent-events.md
     - Caching Responses: caching.md
     - Mocking: mocks.md
+    - Mocking Websockets: websocket-mocks.md
     - Proxies: proxies.md
     
 

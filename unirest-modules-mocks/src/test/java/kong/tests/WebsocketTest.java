@@ -26,19 +26,42 @@
 package kong.tests;
 
 import kong.unirest.core.MockListener;
+import kong.unirest.core.MockWebSocket;
 import kong.unirest.core.Unirest;
 import kong.unirest.core.UnirestException;
-import kong.unirest.core.java.Event;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.net.http.WebSocket;
+import java.nio.ByteBuffer;
+import java.util.concurrent.ExecutionException;
+
+import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class WebsocketTest extends Base {
+    WebSocket clientSocket;
+    MockListener clientListener;
+
+    MockWebSocket serverSocket;
+    MockListener serverListener;
+
+    @BeforeEach
+    void setup() throws ExecutionException, InterruptedException {
+        clientListener = new MockListener();
+        clientSocket = Unirest.webSocket("ws://localhost")
+                .connect(clientListener)
+                .socket().get();
+
+        //mockListener = client.serversSocket().getListener();
+        serverSocket = client.serversSocket().getSocket();
+        serverListener = client.serversSocket().getListener();
+    }
+
 
     @Test
     void resetClearsServerSocket() {
-        Unirest.webSocket("ws://localhost").connect(new MockListener());
         assertThat(client.serversSocket()).isNotNull();
 
         client.reset();
@@ -46,5 +69,48 @@ class WebsocketTest extends Base {
         assertThatThrownBy(() -> client.serversSocket())
                 .isInstanceOf(UnirestException.class)
                 .hasMessage("No Socket Yet Established");
+    }
+
+    @Test
+    void serverSendsMessages() {
+        clientSocket.sendText("Welcome to zombo.com", true);
+
+        serverListener.assertReceivedMessage("Welcome to zombo.com", true);
+    }
+
+    @Test
+    void clientSendsMessages() throws Exception {
+        clientSocket.sendText("You can do anything!", true);
+        clientSocket.sendText("Anything at all!", true);
+
+        serverListener
+                .assertIsOpen()
+                .assertReceivedMessage("You can do anything!", true)
+                .assertReceivedMessage("Anything at all!", true);
+    }
+
+    @Test
+    void binaryMessages() {
+        var bytes = ByteBuffer.wrap("hi".getBytes(UTF_8));
+
+        clientSocket.sendBinary(bytes.duplicate(), true);
+
+        serverListener
+                .assertReceivedMessage(bytes, true);
+    }
+
+    @Test
+    void pingAndClose() {
+        var payload = ByteBuffer.wrap("are you there?".getBytes(UTF_8));
+
+        clientSocket.sendPing(payload);
+
+        serverListener.assertPing(payload);
+        clientListener.assertPong(payload);
+
+        clientSocket.sendClose(WebSocket.NORMAL_CLOSURE, "goodbye");
+
+        serverListener
+                .assertIsClosed(WebSocket.NORMAL_CLOSURE, "goodbye");
     }
 }
