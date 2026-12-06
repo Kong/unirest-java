@@ -55,7 +55,7 @@ class JavaClientBuilder implements Function<Config, HttpClient> {
             builder.executor(config.getCustomExecutor());
         }
         if(config.getEnabledCookieManagement()){
-            builder = builder.cookieHandler(new CookieManager(config.getCookieStore(), config.getCookiePolicy()));
+            builder = builder.cookieHandler(new HostOnlyCookieManager(config.getCookieStore(), config.getCookiePolicy()));
         }
         if(config.getProxy() != null){
             createProxy(builder, config.getProxy());

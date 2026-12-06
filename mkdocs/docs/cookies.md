@@ -152,9 +152,10 @@ calling it.
 ## Custom stores
 
 By default, Unirest uses an in-memory `DomainBoundaryCookieStore`, which prevents
-partial-label domain matches (such as `example.com` matching `notexample.com`), rejects
-`Secure` cookies received over HTTP, and prevents HTTP responses from replacing
-overlapping `Secure` cookies.
+partial-label domain matches (such as `example.com` matching `notexample.com`), sends
+cookies that were set without a `Domain` attribute only to the host that set them (not to
+its subdomains, as the JDK store does), rejects `Secure` cookies received over HTTP, and
+prevents HTTP responses from replacing overlapping `Secure` cookies.
 
 To use a custom `java.net.CookieStore` (for example, a persistent store), configure it
 before the client starts. The configured policy still controls acceptance:
