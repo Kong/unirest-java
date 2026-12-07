@@ -84,7 +84,7 @@ class HttpRequestJsonPatch extends BaseRequest<JsonPatchRequest> implements Json
 
     @Override
     public BodyPart uniPart() {
-        String bodyAsString = items.toString();
+        String bodyAsString = items.toString(getObjectMapper());
         return new UnibodyString(bodyAsString);
     }
 

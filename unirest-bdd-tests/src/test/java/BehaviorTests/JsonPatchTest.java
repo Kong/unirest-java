@@ -117,6 +117,15 @@ class JsonPatchTest extends BddTest {
     }
 
     @Test
+    void canUsePojoValues() {
+        Unirest.jsonPatch(MockServer.PATCH)
+                .add("/some/path", new PatchValue("foo"))
+                .asObject(RequestCapture.class)
+                .getBody()
+                .assertJsonPatch(add, "/some/path", new JSONObject().put("id", "foo"));
+    }
+
+    @Test
     void lotsOfDifferentWaysToMakeObjects() {
         JSONObject basicJson = new JSONObject().put("foo", "bar");
 
@@ -132,6 +141,14 @@ class JsonPatchTest extends BddTest {
                 .assertJsonPatch(add, "/jsonObjects", basicJson)
                 .assertJsonPatch(add, "/jsonArrays", new JSONArray().put(basicJson))
         ;
+    }
+
+    public static class PatchValue {
+        public String id;
+
+        public PatchValue(String id) {
+            this.id = id;
+        }
     }
 
     @Test
