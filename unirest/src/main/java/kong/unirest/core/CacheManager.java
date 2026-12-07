@@ -52,6 +52,15 @@ class CacheManager {
 
     private Client originalClient;
 
+    /**
+     * Result type for requests whose outcome depends on caller supplied code (a Function or Consumer).
+     * The class alone cannot tell two such callbacks apart, so these requests bypass the cache.
+     */
+    static final class Uncacheable {
+        private Uncacheable() {
+        }
+    }
+
     public CacheManager() {
         this(100, 0);
     }
@@ -92,6 +101,9 @@ class CacheManager {
         public <T> HttpResponse<T> request(HttpRequest request,
                                            Function<RawResponse, HttpResponse<T>> transformer,
                                            Class<?> responseType) {
+            if (responseType == Uncacheable.class) {
+                return originalClient.request(request, transformer, Object.class);
+            }
             if (writesToDisk(responseType)) {
                 return originalClient.request(request, transformer, responseType);
             }
@@ -104,6 +116,9 @@ class CacheManager {
                                                               Function<RawResponse, HttpResponse<T>> transformer,
                                                               CompletableFuture<HttpResponse<T>> callback,
                                                               Class<?> responseType) {
+            if (responseType == Uncacheable.class) {
+                return originalClient.request(request, transformer, callback, Object.class);
+            }
             if (writesToDisk(responseType)) {
                 return originalClient.request(request, transformer, callback, responseType);
             }

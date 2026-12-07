@@ -263,12 +263,12 @@ abstract class BaseRequest<R extends HttpRequest> implements HttpRequest<R> {
 
     @Override
     public <T> HttpResponse<T> asObject(Function<RawResponse, T> function) {
-        return request(funcResponse(function), Object.class);
+        return request(funcResponse(function), CacheManager.Uncacheable.class);
     }
 
     @Override
     public <T> CompletableFuture<HttpResponse<T>> asObjectAsync(Function<RawResponse, T> function) {
-        return requestAsync(this, funcResponse(function), new CompletableFuture<>(), Object.class);
+        return requestAsync(this, funcResponse(function), new CompletableFuture<>(), CacheManager.Uncacheable.class);
     }
 
     @Override
@@ -309,12 +309,12 @@ abstract class BaseRequest<R extends HttpRequest> implements HttpRequest<R> {
 
     @Override
     public void thenConsume(Consumer<RawResponse> consumer) {
-        request(getConsumer(consumer), Object.class);
+        request(getConsumer(consumer), CacheManager.Uncacheable.class);
     }
 
     @Override
     public void thenConsumeAsync(Consumer<RawResponse> consumer) {
-        requestAsync(this, getConsumer(consumer), new CompletableFuture<>(), Object.class);
+        requestAsync(this, getConsumer(consumer), new CompletableFuture<>(), CacheManager.Uncacheable.class);
     }
 
     @Override
