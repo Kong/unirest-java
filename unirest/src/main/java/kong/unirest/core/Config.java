@@ -31,6 +31,7 @@ import kong.unirest.core.json.CoreFactory;
 import javax.net.ssl.SSLContext;
 import java.io.InputStream;
 import java.net.Authenticator;
+import java.net.CookieManager;
 import java.net.CookiePolicy;
 import java.net.CookieStore;
 import java.net.ProxySelector;
@@ -137,6 +138,8 @@ public class Config {
     private boolean cookieManagement;
     private CookiePolicy cookiePolicy;
     private CookieStore cookieStore;
+    private CookieManager cookieManager;
+    private boolean cookieStoreOrPolicySet;
     private boolean useSystemProperties;
     private String defaultResponseEncoding = StandardCharsets.UTF_8.name();
     private Function<Config, Client> clientBuilder;
@@ -174,8 +177,7 @@ public class Config {
         followRedirects = true;
         useSystemProperties = false;
         cookieManagement = false;
-        cookiePolicy = new DomainMatchCookiePolicy();
-        cookieStore = new DomainBoundaryCookieStore();
+        setCookieDefaults();
         requestCompressionOn = true;
         verifySsl = true;
         keystore = null;
@@ -198,6 +200,13 @@ public class Config {
             throw new UnirestException("It looks like you are using an older version of Apache Http Client. \n" +
                     "For security and performance reasons Unirest requires the most recent version. Please upgrade.", e);
         }
+    }
+
+    private void setCookieDefaults() {
+        cookiePolicy = CookiePolicy.ACCEPT_ORIGINAL_SERVER;
+        cookieStore = new DomainBoundaryCookieStore();
+        cookieManager = null;
+        cookieStoreOrPolicySet = false;
     }
 
     /**
@@ -568,22 +577,24 @@ public class Config {
     /**
      * Sets the policy deciding which response cookies the cookie manager stores.
      * <p>
-     * The default is {@link CookiePolicy#ACCEPT_ALL}, which stores every cookie regardless
-     * of its Domain attribute, so a response from one host can set cookies for another.
-     * Use {@link DomainMatchCookiePolicy} to only accept cookies whose Domain matches the
-     * request host, one of the JDK policies such as {@link CookiePolicy#ACCEPT_ORIGINAL_SERVER},
-     * or your own implementation. Only applies when cookie management is enabled.
+     * The default is {@link CookiePolicy#ACCEPT_ORIGINAL_SERVER}, which only accepts cookies
+     * from the host the request went to. Use {@link DomainMatchCookiePolicy} for the laxer
+     * RFC 6265 domain match, one of the other JDK policies, or your own implementation. Only
+     * applies when cookie management is enabled.
      * </p>
      *
      * @param policy the cookie policy
      * @return this config object for method chaining
-     * @throws UnirestConfigException if called after the client has been built
+     * @throws UnirestConfigException if a CookieManager was already configured,
+     *          or if called after the client has been built
      * @see #getCookiePolicy()
      * @see #enableCookieManagement(boolean)
      */
     public Config cookiePolicy(CookiePolicy policy) {
         validateClientsNotRunning();
+        verifyCookieConfig(cookieManager != null);
         this.cookiePolicy = Objects.requireNonNull(policy, "cookie policy");
+        this.cookieStoreOrPolicySet = true;
         return this;
     }
 
@@ -593,11 +604,40 @@ public class Config {
      * Setting this to null will result in the use of java.net.InMemoryCookieStore
      * @param store to set
      * @return this config
+     * @throws UnirestConfigException if a CookieManager was already configured,
+     *          or if called after the client has been built
      */
     public Config cookieStore(CookieStore store) {
         validateClientsNotRunning();
+        verifyCookieConfig(cookieManager != null);
         this.cookieStore = store;
+        this.cookieStoreOrPolicySet = true;
         return this;
+    }
+
+    /**
+     * Sets the java.net.CookieManager used for this configuration, replacing the default one
+     * Unirest builds from {@link #cookieStore(CookieStore)} and {@link #cookiePolicy(CookiePolicy)}.
+     * A manager and a store or policy may not both be configured.
+     * @param manager the cookie manager
+     * @return this config object for method chaining
+     * @throws UnirestConfigException if a CookieStore or CookiePolicy was already configured,
+     *          or if called after the client has been built
+     * @see #getCookieManager()
+     * @see #enableCookieManagement(boolean)
+     */
+    public Config cookieManager(CookieManager manager) {
+        validateClientsNotRunning();
+        verifyCookieConfig(cookieStoreOrPolicySet);
+        this.cookieManager = Objects.requireNonNull(manager, "cookie manager");
+        return this;
+    }
+
+    private void verifyCookieConfig(boolean conflict) {
+        if (conflict) {
+            throw new UnirestConfigException(
+                    "You may only configure a CookieManager OR a CookieStore/CookiePolicy, but not both");
+        }
     }
 
     /**
@@ -1103,11 +1143,23 @@ public class Config {
     /**
      * Returns the policy deciding which response cookies the cookie manager stores.
      *
-     * @return the cookie policy, {@link CookiePolicy#ACCEPT_ALL} by default
+     * @return the cookie policy, {@link CookiePolicy#ACCEPT_ORIGINAL_SERVER} by default
      * @see #cookiePolicy(CookiePolicy)
      */
     public CookiePolicy getCookiePolicy() {
         return cookiePolicy;
+    }
+
+    /**
+     * Returns the CookieManager used when cookie management is enabled. Unless one was set with
+     * {@link #cookieManager(CookieManager)} this is a java.net.CookieManager over the configured
+     * store and policy.
+     *
+     * @return the cookie manager
+     * @see #cookieManager(CookieManager)
+     */
+    public CookieManager getCookieManager() {
+        return cookieManager == null ? new CookieManager(cookieStore, cookiePolicy) : cookieManager;
     }
 
     /**

@@ -58,6 +58,28 @@ class JavaClientBuilderTest {
     }
 
     @Test
+    void theDefaultPolicyOnlyAcceptsCookiesFromTheHostTheRequestWentTo() throws Exception {
+        var cookies = cookieHandler(getConfig());
+
+        setCookies(cookies, "http://www.bank.example/", "session=abc; Domain=bank.example");
+
+        assertThat(cookiesSentTo(cookies, "http://bank.example/")).isEmpty();
+        assertThat(cookiesSentTo(cookies, "http://www.bank.example/")).isEmpty();
+    }
+
+    @Test
+    void canUseYourOwnCookieManager() throws Exception {
+        var manager = new CookieManager(null, CookiePolicy.ACCEPT_ALL);
+        var cookies = cookieHandler(getConfig().cookieManager(manager));
+
+        assertThat(cookies).isSameAs(manager);
+
+        plantCrossDomainCookie(cookies);
+
+        assertThat(cookiesSentTo(cookies, "http://bank.example/")).containsExactly("session=attacker");
+    }
+
+    @Test
     void canUseACustomCookiePolicy() throws Exception {
         var cookies = cookieHandler(getConfig().cookiePolicy(CookiePolicy.ACCEPT_NONE));
 
@@ -124,7 +146,8 @@ class JavaClientBuilderTest {
                 "session=attacker; Domain=bank.example",
                 "session=attacker; Domain=www.bank.example")) {
 
-            var cookies = cookieHandler(getConfig());
+            // a parent domain needs a policy laxer than the default ACCEPT_ORIGINAL_SERVER
+            var cookies = cookieHandler(getConfig().cookiePolicy(new DomainMatchCookiePolicy()));
 
             setCookies(cookies, "https://www.bank.example/", "session=abc; Domain=bank.example; Secure");
             setCookies(cookies, "http://www.bank.example/account", cookie);
