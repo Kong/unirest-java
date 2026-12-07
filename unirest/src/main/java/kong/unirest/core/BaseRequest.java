@@ -258,7 +258,7 @@ abstract class BaseRequest<R extends HttpRequest> implements HttpRequest<R> {
 
     @Override
     public <T> HttpResponse<T> asObject(GenericType<T> genericType) throws UnirestException {
-        return request(r -> new ObjectResponse<T>(getObjectMapper(), r, genericType), genericType.getTypeClass());
+        return request(r -> new ObjectResponse<T>(getObjectMapper(), r, genericType), genericType.getClass());
     }
 
     @Override
@@ -292,7 +292,7 @@ abstract class BaseRequest<R extends HttpRequest> implements HttpRequest<R> {
         return requestAsync(this,
                 r -> new ObjectResponse<>(getObjectMapper(), r, genericType),
                 new CompletableFuture<>(),
-                genericType.getTypeClass());
+                genericType.getClass());
     }
 
     @Override
@@ -300,7 +300,7 @@ abstract class BaseRequest<R extends HttpRequest> implements HttpRequest<R> {
         return requestAsync(this,
                 r -> new ObjectResponse<>(getObjectMapper(), r, genericType),
                 wrap(callback),
-                genericType.getTypeClass());
+                genericType.getClass());
     }
 
     private <T> Function<RawResponse, HttpResponse<T>> funcResponse(Function<RawResponse, T> function) {

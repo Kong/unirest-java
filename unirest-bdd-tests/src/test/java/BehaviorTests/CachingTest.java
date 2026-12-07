@@ -26,6 +26,7 @@
 package BehaviorTests;
 
 import kong.unirest.core.Clock;
+import kong.unirest.core.GenericType;
 import kong.unirest.core.HttpResponse;
 import kong.unirest.core.JsonNode;
 import kong.unirest.core.Unirest;
@@ -33,6 +34,8 @@ import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
@@ -279,5 +282,50 @@ class CachingTest extends BddTest {
         assertEquals(200, Unirest.get(MockServer.GET).asEmptyAsync().get().getStatus());
         assertEquals(200, Unirest.get(MockServer.GET).asEmptyAsync().get().getStatus());
         MockServer.assertRequestCount(2);
+    }
+
+    @Test
+    void differentGenericTypesDoNotShareACacheEntry() {
+        Unirest.config().cacheResponses(true);
+
+        var single = Unirest.get(MockServer.GET).asObject(new GenericType<Map<String, Object>>() {});
+        var list = Unirest.get(MockServer.GET).asObject(new GenericType<List<String>>() {});
+
+        assertNotSame(single, list);
+        MockServer.assertRequestCount(2);
+    }
+
+    @Test
+    void differentGenericTypesDoNotShareACacheEntryAsync() throws Exception {
+        Unirest.config().cacheResponses(true);
+
+        var single = Unirest.get(MockServer.GET).asObjectAsync(new GenericType<Map<String, Object>>() {}).get();
+        var list = Unirest.get(MockServer.GET).asObjectAsync(new GenericType<List<String>>() {}).get();
+
+        assertNotSame(single, list);
+        MockServer.assertRequestCount(2);
+    }
+
+    @Test
+    void differentGenericTypesDoNotShareACacheEntryWithAsyncCallback() throws Exception {
+        Unirest.config().cacheResponses(true);
+
+        var single = Unirest.get(MockServer.GET).asObjectAsync(new GenericType<Map<String, Object>>() {}, r -> {}).get();
+        var list = Unirest.get(MockServer.GET).asObjectAsync(new GenericType<List<String>>() {}, r -> {}).get();
+
+        assertNotSame(single, list);
+        MockServer.assertRequestCount(2);
+    }
+
+    @Test
+    void theSameGenericTypeIsStillCached() {
+        Unirest.config().cacheResponses(true);
+        var type = new GenericType<Map<String, Object>>() {};
+
+        var first = Unirest.get(MockServer.GET).asObject(type);
+        var second = Unirest.get(MockServer.GET).asObject(type);
+
+        assertSame(first, second);
+        MockServer.assertRequestCount(1);
     }
 }
