@@ -148,6 +148,17 @@ class CacheManagerTest {
     }
 
     @Test
+    void functionAndConsumerRequestsAreNotServedFromTheCache() {
+        var c = new Config().cacheResponses(true).httpClient(client);
+        new HttpRequestNoBody(c, GET, "/").asObject(r -> "x");
+        new HttpRequestNoBody(c, GET, "/").asObject(r -> "x");
+        new HttpRequestNoBody(c, GET, "/").thenConsume(r -> { });
+        new HttpRequestNoBody(c, GET, "/").thenConsumeAsync(r -> { });
+        new HttpRequestNoBody(c, GET, "/").thenConsumeAsync(r -> { });
+        assertEquals(5, client.invokes);
+    }
+
+    @Test
     void responsesAreDifferentForDifferentTypes() {
         assertNotSame(
                 cache.wrap(client).request(new HttpRequestNoBody(config, GET, "/"), r -> new StringResponse(new TestRawResponse(config), ""), String.class),
