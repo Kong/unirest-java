@@ -95,18 +95,16 @@ class JsonPatchTest extends BddTest {
 
     @Test
     void canSetThingsToNull() {
-        String patch = Unirest.jsonPatch(MockServer.PATCH)
+        Unirest.jsonPatch(MockServer.PATCH)
                 .add("/some/path", null)
                 .replace("/another/path", null)
                 .test("/third/path", null)
                 .asObject(RequestCapture.class)
                 .getBody()
-                .body;
-
-        assertThatJson(patch)
-                .isEqualTo("[{\"op\":\"add\",\"path\":\"/some/path\",\"value\":null}," +
-                        "{\"op\":\"replace\",\"path\":\"/another/path\",\"value\":null}," +
-                        "{\"op\":\"test\",\"path\":\"/third/path\",\"value\":null}]");
+                .assertContentType("application/json-patch+json")
+                .assertJsonPatch(add, "/some/path", null)
+                .assertJsonPatch(replace, "/another/path", null)
+                .assertJsonPatch(test, "/third/path", null);
     }
 
     @Test
