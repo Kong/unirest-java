@@ -26,6 +26,7 @@
 package kong.unirest.core;
 
 import kong.unirest.core.json.JSONObject;
+import kong.unirest.core.json.JSONElement;
 
 import java.util.Objects;
 
@@ -80,6 +81,29 @@ public class JsonPatchItem {
         }
 
         return json.toString();
+    }
+
+    String toString(ObjectMapper objectMapper) {
+        if (isNaturallySerializable()) {
+            return toString();
+        }
+
+        var operation = new JSONObject()
+                .put("op", op)
+                .put("path", path)
+                .toString();
+
+        return operation.substring(0, operation.length() - 1) +
+                "," + JSONObject.quote(op.getOperationtype()) + ":" +
+                objectMapper.writeValue(value) + "}";
+    }
+
+    private boolean isNaturallySerializable() {
+        return     value == null
+                || value instanceof String
+                || value instanceof Number
+                || value instanceof Boolean
+                || value instanceof JSONElement;
     }
 
     private boolean requiresValue() {

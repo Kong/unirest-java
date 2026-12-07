@@ -78,6 +78,12 @@ public class JsonPatch {
         return a.toString();
     }
 
+    String toString(ObjectMapper objectMapper) {
+        JSONArray a = new JSONArray();
+        items.forEach(i -> a.put(new JSONObject(i.toString(objectMapper))));
+        return a.toString();
+    }
+
     public Collection<JsonPatchItem> getOperations(){
         return Collections.unmodifiableList(items);
     }
