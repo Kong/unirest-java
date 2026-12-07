@@ -336,6 +336,7 @@ public interface HttpRequest<R extends HttpRequest>  {
 
     /**
      * Executes the request and writes the contents into a file
+     * Responses are never cached for this method, even when response caching is enabled.
      * @param path The path to the file.
      * @param copyOptions options specifying how the copy should be done
      * @return a HttpResponse with the file containing the results
@@ -344,6 +345,7 @@ public interface HttpRequest<R extends HttpRequest>  {
 
     /**
      * asynchronously executes the request and writes the contents into a file
+     * Responses are never cached for this method, even when response caching is enabled.
      * @param path The path to the file.
      * @param copyOptions options specifying how the copy should be done
      * @return a file containing the results
@@ -352,6 +354,7 @@ public interface HttpRequest<R extends HttpRequest>  {
 
     /**
      * asynchronously executes the request and writes the contents into a file
+     * Responses are never cached for this method, even when response caching is enabled.
      * @param path The path to the file.
      * @param callback a callback for handling the body post mapping
      * @param copyOptions options specifying how the copy should be done
