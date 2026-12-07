@@ -284,6 +284,7 @@ public interface HttpRequest<R extends HttpRequest>  {
      * Execute the request and pass the raw response to a function for mapping.
      * This raw response contains the original InputStream and is suitable for
      * reading large responses.
+     * Responses are never cached for this method, even when response caching is enabled.
      * @param function the function to map the response into a object of T
      * @param <T> The type of the response mapping
      * @return A HttpResponse containing T as the body
@@ -328,6 +329,7 @@ public interface HttpRequest<R extends HttpRequest>  {
      * Executes the request asynchronously, and pass the raw response to a function for mapping.
      * This raw response contains the original InputStream and is suitable for
      * reading large responses
+     * Responses are never cached for this method, even when response caching is enabled.
      * @param function a function to map the raw request into a object
      * @param <T> the type of the response
      * @return a CompletableFuture of a HttpResponse containing the body of T
@@ -396,6 +398,7 @@ public interface HttpRequest<R extends HttpRequest>  {
      * Execute the request and pass the raw response to a consumer.
      * This raw response contains the original InputStream and is suitable for
      * reading large responses
+     * Responses are never cached for this method, even when response caching is enabled.
      * @param consumer a consumer function
      */
     void thenConsume(Consumer<RawResponse> consumer);
@@ -404,6 +407,7 @@ public interface HttpRequest<R extends HttpRequest>  {
      * Execute the request asynchronously and pass the raw response to a consumer.
      * This raw response contains the original InputStream and is suitable for
      * reading large responses
+     * Responses are never cached for this method, even when response caching is enabled.
      * @param consumer a consumer function
      */
     void thenConsumeAsync(Consumer<RawResponse> consumer);
