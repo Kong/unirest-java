@@ -94,6 +94,22 @@ class JsonPatchTest extends BddTest {
     }
 
     @Test
+    void canSetThingsToNull() {
+        String patch = Unirest.jsonPatch(MockServer.PATCH)
+                .add("/some/path", null)
+                .replace("/another/path", null)
+                .test("/third/path", null)
+                .asObject(RequestCapture.class)
+                .getBody()
+                .body;
+
+        assertThatJson(patch)
+                .isEqualTo("[{\"op\":\"add\",\"path\":\"/some/path\",\"value\":null}," +
+                        "{\"op\":\"replace\",\"path\":\"/another/path\",\"value\":null}," +
+                        "{\"op\":\"test\",\"path\":\"/third/path\",\"value\":null}]");
+    }
+
+    @Test
     void canUseJsonForValues() {
         Unirest.jsonPatch(MockServer.PATCH)
                 .add("/some/path", new JSONObject().put("id", "foo"))
