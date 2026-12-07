@@ -75,11 +75,17 @@ public class JsonPatchItem {
                 .put("op", op)
                 .put("path", path);
 
-        if(Objects.nonNull(value)){
+        if(Objects.nonNull(value) || requiresValue()){
             json.put(op.getOperationtype(), value);
         }
 
         return json.toString();
+    }
+
+    private boolean requiresValue() {
+        return op == JsonPatchOperation.add
+                || op == JsonPatchOperation.replace
+                || op == JsonPatchOperation.test;
     }
 
     public JsonPatchOperation getOp() {

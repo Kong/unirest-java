@@ -31,6 +31,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.Set;
 
+import static net.javacrumbs.jsonunit.assertj.JsonAssertions.assertThatJson;
 import static kong.unirest.core.JsonPatchOperation.*;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -86,5 +87,21 @@ class JsonPatchItemTest {
         assertEquals(add, i.getOp());
         assertEquals("/foo", i.getPath());
         assertEquals("bar", i.getValue());
+    }
+
+    @Test
+    void nullValueIsSentForOperationsThatRequireOne() {
+        for (JsonPatchOperation op : new JsonPatchOperation[]{add, replace, test}) {
+            JsonPatch patch = new JsonPatch("[{\"op\":\"" + op + "\",\"path\":\"/foo\",\"value\":null}]");
+
+            assertThatJson(patch.toString())
+                    .isEqualTo("[{\"op\":\"" + op + "\",\"path\":\"/foo\",\"value\":null}]");
+        }
+    }
+
+    @Test
+    void removeHasNoValue() {
+        assertThatJson(new JsonPatchItem(remove, "/foo").toString())
+                .isEqualTo("{\"op\":\"remove\",\"path\":\"/foo\"}");
     }
 }
