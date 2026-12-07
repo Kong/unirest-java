@@ -30,21 +30,51 @@ import kong.unirest.core.json.JSONElement;
 
 import java.util.Objects;
 
+/**
+ * Represents one operation in a JSON Patch document.
+ *
+ * <p>An item contains an operation, a target path, and an optional operation-specific value.
+ * The value is the replacement or test value for {@link JsonPatchOperation#add},
+ * {@link JsonPatchOperation#replace}, and {@link JsonPatchOperation#test}; for
+ * {@link JsonPatchOperation#move} and {@link JsonPatchOperation#copy}, it is the source path.
+ */
 public class JsonPatchItem {
     private final JsonPatchOperation op;
     private final String path;
     private final Object value;
 
+    /**
+     * Creates a patch operation with an operation-specific value.
+     *
+     * @param op the operation to perform
+     * @param path the target JSON Pointer path
+     * @param value the value or source path required by the operation, if any
+     */
     public JsonPatchItem(JsonPatchOperation op, String path, Object value){
         this.op = op;
         this.path = path;
         this.value = value;
     }
 
+    /**
+     * Creates a patch operation without an operation-specific value.
+     *
+     * @param op the operation to perform
+     * @param path the target JSON Pointer path
+     */
     public JsonPatchItem(JsonPatchOperation op, String path) {
         this(op, path, null);
     }
 
+    /**
+     * Creates a patch operation from its JSON representation.
+     *
+     * <p>The object must contain an {@code op} field naming a
+     * {@link JsonPatchOperation} and a {@code path} field. If present, the operation-specific
+     * field (either {@code value} or {@code from}) is read as the item's value.
+     *
+     * @param row the JSON object describing the operation
+     */
     public JsonPatchItem(JSONObject row) {
         this.op = JsonPatchOperation.valueOf(row.getString("op"));
         this.path = row.getString("path");
@@ -55,6 +85,12 @@ public class JsonPatchItem {
         }
     }
 
+    /**
+     * Compares this operation with another object for equality.
+     *
+     * @param o the object to compare
+     * @return {@code true} if the object is a patch item with the same operation, path, and value
+     */
     @Override
     public boolean equals(Object o) {
         if (this == o) {return true;}
@@ -65,11 +101,24 @@ public class JsonPatchItem {
                 Objects.equals(value, that.value);
     }
 
+    /**
+     * Returns a hash code based on this item's operation, path, and value.
+     *
+     * @return the hash code
+     */
     @Override
     public int hashCode() {
         return Objects.hash(op, path, value);
     }
 
+    /**
+     * Returns this operation as a JSON object string.
+     *
+     * <p>The operation-specific field is included when the operation requires it or the value
+     * is non-null.
+     *
+     * @return the JSON representation of this operation
+     */
     @Override
     public String toString() {
         JSONObject json = new JSONObject()
@@ -83,7 +132,14 @@ public class JsonPatchItem {
         return json.toString();
     }
 
-    String toString(ObjectMapper objectMapper) {
+    /**
+     * Serializes this operation as JSON, using the given mapper for values that are not
+     * natively serializable by the JSON implementation.
+     *
+     * @param objectMapper the mapper used to serialize the operation value
+     * @return the JSON representation of this operation
+     */
+    public String toString(ObjectMapper objectMapper) {
         if (isNaturallySerializable()) {
             return toString();
         }
@@ -112,14 +168,29 @@ public class JsonPatchItem {
                 || op == JsonPatchOperation.test;
     }
 
+    /**
+     * Returns the operation represented by this item.
+     *
+     * @return the JSON Patch operation
+     */
     public JsonPatchOperation getOp() {
         return op;
     }
 
+    /**
+     * Returns the target JSON Pointer path for this operation.
+     *
+     * @return the target path
+     */
     public String getPath() {
         return path;
     }
 
+    /**
+     * Returns the operation-specific value, or source path for a move or copy operation.
+     *
+     * @return the value or source path, or {@code null} if none was provided
+     */
     public Object getValue() {
         return value;
     }
