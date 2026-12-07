@@ -29,6 +29,7 @@ import kong.unirest.core.java.Event;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.io.File;
 import java.net.http.WebSocket;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
@@ -156,6 +157,17 @@ class CacheManagerTest {
         new HttpRequestNoBody(c, GET, "/").thenConsumeAsync(r -> { });
         new HttpRequestNoBody(c, GET, "/").thenConsumeAsync(r -> { });
         assertEquals(5, client.invokes);
+    }
+
+    @Test
+    void fileDownloadsAreNotServedFromTheCache() {
+        var c = new Config().cacheResponses(true).httpClient(client);
+        new HttpRequestNoBody(c, GET, "/").asFile("a");
+        new HttpRequestNoBody(c, GET, "/").asFile("b");
+        new HttpRequestNoBody(c, GET, "/").asFileAsync("a");
+        new HttpRequestNoBody(c, GET, "/").asFileAsync("b");
+        assertEquals(4, client.invokes);
+        assertEquals(File.class, client.lastResultType);
     }
 
     @Test

@@ -151,8 +151,6 @@ Binary messages are compared using `ByteBuffer.equals`, which only considers the
 * Any URL is accepted. The URL, headers and query parameters are not matched or verified, and `verifyAll` does not check WebSockets.
 * `serversSocket()` returns only the most recent connection. It throws a `UnirestException` if there is none.
 * Closing or aborting does not stop later messages from being delivered. `isInputClosed()` and `isOutputClosed()` always return `false`.
-* `request(n)` does nothing, so back pressure is not simulated.
-* `getSubprotocol()` always returns `null`.
 * Connection failures are not simulated and `onError` is never called by the mock.
 
 Call `MockClient.clear()` after each test to remove the mock from the static instance.

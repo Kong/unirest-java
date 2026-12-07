@@ -27,6 +27,7 @@ package kong.unirest.core;
 
 import kong.unirest.core.java.Event;
 
+import java.io.File;
 import java.math.BigInteger;
 import java.net.http.WebSocket;
 import java.nio.ByteBuffer;
@@ -103,6 +104,9 @@ class CacheManager {
             if (responseType == Uncacheable.class) {
                 return originalClient.request(request, transformer, Object.class);
             }
+            if (writesToDisk(responseType)) {
+                return originalClient.request(request, transformer, responseType);
+            }
             return backingCache.get(request, responseType,
                     () -> originalClient.request(request, transformer, responseType));
         }
@@ -114,6 +118,9 @@ class CacheManager {
                                                               Class<?> responseType) {
             if (responseType == Uncacheable.class) {
                 return originalClient.request(request, transformer, callback, Object.class);
+            }
+            if (writesToDisk(responseType)) {
+                return originalClient.request(request, transformer, callback, responseType);
             }
             CompletableFuture<HttpResponse<T>> response = backingCache.getAsync(request, responseType,
                     () -> originalClient.request(request, transformer, callback, responseType));
@@ -128,6 +135,11 @@ class CacheManager {
                 });
             }
             return response;
+        }
+
+        // asFile writes the file while transforming the response, which a cache hit skips
+        private boolean writesToDisk(Class<?> responseType) {
+            return File.class.equals(responseType);
         }
 
         @Override //

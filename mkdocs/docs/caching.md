@@ -18,6 +18,8 @@ Requests are matched on their method, URL, headers, body and response type. Requ
 
 Server-Sent Events (SSE) are never cached. SSE requests are always sent to the server, even when caching is enabled.
 
+File downloads (`asFile`, `asFileAsync` and `asObject(File.class)`) are never cached. These requests are always sent to the server so that the file is written every time.
+
 #### Advanced Options:
 You can use a builder to customize eviction rules:
 
