@@ -29,6 +29,7 @@ import kong.unirest.core.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -60,6 +61,42 @@ public class RetryTest extends BddTest {
         assertEquals(429, Unirest.get(MockServer.GET).asString().getStatus());
         assertEquals(429, Unirest.get(MockServer.GET).asBytes().getStatus());
         assertEquals(429, Unirest.get(MockServer.GET).asObject(RequestCapture.class).getStatus());
+    }
+
+    @Test
+    void dontRetry_whenBodyIsAnInputStream() {
+        MockServer.retryTimes(1, 429, 0.01);
+
+        var response = Unirest.post(MockServer.POST)
+                .body(new ByteArrayInputStream("hello".getBytes()))
+                .asEmpty();
+
+        assertEquals(429, response.getStatus());
+        MockServer.assertRequestCount(1);
+    }
+
+    @Test
+    void dontRetry_whenAFilePartIsAnInputStream() {
+        MockServer.retryTimes(1, 429, 0.01);
+
+        var response = Unirest.post(MockServer.POST)
+                .field("file", new ByteArrayInputStream("hello".getBytes()), "hello.txt")
+                .asEmpty();
+
+        assertEquals(429, response.getStatus());
+        MockServer.assertRequestCount(1);
+    }
+
+    @Test
+    void willRetry_whenBodyCanBeSentAgain() {
+        MockServer.retryTimes(1, 429, 0.01);
+
+        Unirest.post(MockServer.POST)
+                .body("hello".getBytes())
+                .asObject(RequestCapture.class)
+                .getBody()
+                .assertBody("hello");
+        MockServer.assertRequestCount(2);
     }
 
     @Test
