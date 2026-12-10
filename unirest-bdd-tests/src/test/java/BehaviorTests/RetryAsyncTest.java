@@ -28,6 +28,7 @@ package BehaviorTests;
 import kong.unirest.core.*;
 import org.junit.jupiter.api.Test;
 
+import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -50,6 +51,20 @@ public class RetryAsyncTest extends BddTest {
         assertEquals(429, Unirest.get(MockServer.GET).asString().getStatus());
         assertEquals(429, Unirest.get(MockServer.GET).asBytes().getStatus());
         assertEquals(429, Unirest.get(MockServer.GET).asObject(RequestCapture.class).getStatus());
+    }
+
+    @Test
+    void dontRetry_whenBodyIsAnInputStream() throws Exception {
+        Unirest.config().retryAfter(true);
+        MockServer.retryTimes(1, 429, 0.01);
+
+        var response = Unirest.post(MockServer.POST)
+                .body(new ByteArrayInputStream("hello".getBytes()))
+                .asEmptyAsync()
+                .get();
+
+        assertEquals(429, response.getStatus());
+        MockServer.assertRequestCount(1);
     }
 
     @Test

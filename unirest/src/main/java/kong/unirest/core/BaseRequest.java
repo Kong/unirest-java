@@ -26,6 +26,7 @@
 package kong.unirest.core;
 
 import java.io.File;
+import java.io.InputStream;
 import java.net.http.HttpClient;
 import java.nio.file.CopyOption;
 import java.time.Instant;
@@ -37,6 +38,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
+import java.util.stream.Stream;
 
 import static kong.unirest.core.CallbackFuture.wrap;
 
@@ -366,7 +368,7 @@ abstract class BaseRequest<R extends HttpRequest> implements HttpRequest<R> {
 
         if(config.isAutomaticRetryAfter()) {
             var retryAfter = config.getRetryStrategy();
-            if(retryAfter.isRetryable(response) && attemptNumber < config.maxRetries()) {
+            if(retryAfter.isRetryable(response) && attemptNumber < config.maxRetries() && canResendBody()) {
                 long waitTime = retryAfter.getWaitTime(response);
                 if (waitTime > 0) {
                     retryAfter.waitFor(waitTime);
@@ -417,7 +419,7 @@ abstract class BaseRequest<R extends HttpRequest> implements HttpRequest<R> {
             return;
         }
         var retryAfter = config.getRetryStrategy();
-        if (retryAfter.isRetryable(response) && attemptNumber < config.maxRetries()) {
+        if (retryAfter.isRetryable(response) && attemptNumber < config.maxRetries() && canResendBody()) {
             long waitTime = retryAfter.getWaitTime(response);
             if (waitTime > 0) {
                 retryAfter.waitFor(waitTime);
@@ -430,6 +432,14 @@ abstract class BaseRequest<R extends HttpRequest> implements HttpRequest<R> {
         callback.complete(response);
     }
 
+
+    // an InputStream is consumed by the first send, so a retry would send it empty
+    private boolean canResendBody() {
+        return getBody()
+                .map(body -> Stream.concat(Stream.of(body.uniPart()), body.multiParts().stream())
+                        .noneMatch(part -> part != null && part.getValue() instanceof InputStream))
+                .orElse(true);
+    }
 
     private Function<RawResponse, HttpResponse<Object>> getConsumer(Consumer<RawResponse> consumer) {
         return r -> {
