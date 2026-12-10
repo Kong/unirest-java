@@ -31,6 +31,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.CompletionStage;
+import java.util.stream.Collectors;
+
+import static java.lang.String.format;
 
 /**
  * A mock implementation of {@link WebSocket.Listener} that records WebSocket messages and provides assertion methods.
@@ -65,6 +68,7 @@ public class MockListener implements WebSocket.Listener {
     private boolean open = false;
     private int closedStatus;
     private String closedMessage;
+    private List<Throwable> errors = new ArrayList<>();
 
     /**
      * {@inheritDoc}
@@ -151,6 +155,7 @@ public class MockListener implements WebSocket.Listener {
      */
     @Override
     public void onError(WebSocket webSocket, Throwable error) {
+        errors.add(error);
         WebSocket.Listener.super.onError(webSocket, error);
     }
 
@@ -234,6 +239,15 @@ public class MockListener implements WebSocket.Listener {
             throw new UnirestAssertion("Expected socket to be open but was closed.");
         }
         return this;
+    }
+
+    public void asserRecievedError(String expected) {
+        if(errors.stream().noneMatch(t -> t.getMessage().equals(expected))){
+            var messages = errors.stream().map(Throwable::toString).collect(Collectors.toList());
+            var base = format("No onError invocations with message [%s]\nbut found\n%s",
+                    expected, messages);
+            throw new UnirestAssertion(base);
+        }
     }
 
     /**
