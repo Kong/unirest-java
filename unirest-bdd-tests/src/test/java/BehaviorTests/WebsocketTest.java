@@ -26,6 +26,7 @@
 package BehaviorTests;
 
 import kong.unirest.core.Unirest;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 import java.net.http.WebSocket;
@@ -55,6 +56,13 @@ public class WebsocketTest extends BddTest {
 
     }
 
+    @Test @Disabled
+    void failture() throws Exception {
+       var result =  Unirest.webSocket("ws://dead")
+               .connect(new TheListener())
+               .socket().get();
+        System.out.println("result = " + result);
+    }
 
     @Test
     void sendsHeaders() throws Exception {
@@ -93,6 +101,11 @@ public class WebsocketTest extends BddTest {
         public CompletionStage<?> onText(WebSocket webSocket, CharSequence data, boolean last) {
             messages.add(String.valueOf(data));
             return WebSocket.Listener.super.onText(webSocket, data, last);
+        }
+
+        @Override
+        public void onError(WebSocket webSocket, Throwable error) {
+            throw new AssertionError(error);
         }
     }
 }
