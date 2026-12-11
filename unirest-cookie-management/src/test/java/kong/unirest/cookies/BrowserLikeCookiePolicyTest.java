@@ -55,6 +55,16 @@ class BrowserLikeCookiePolicyTest {
     }
 
     @Test
+    void doesNotAllowPublicSuffixCookieFromExactHostToReachSubdomains() throws Exception {
+        cookies = new CookieManager(null,
+                new BrowserLikeCookiePolicy(d -> InternetDomainName.from(d).isPublicSuffix()));
+
+        addCookie("http://co.uk/", List.of("session=attacker; Domain=co.uk"));
+
+        assertThat(cookiesSentTo("http://bank.co.uk/")).isEmpty();
+    }
+
+    @Test
     void doesNotStoreCookiesSetForAnotherDomain() throws Exception {
         addCookie("http://evil.example/", List.of("session=attacker; Domain=bank.example"));
 
