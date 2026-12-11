@@ -23,7 +23,7 @@
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
 
-package kong.unirest.core;
+package kong.unirest.cookies;
 
 import com.google.common.net.InternetDomainName;
 import org.junit.jupiter.api.Test;
@@ -40,18 +40,28 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-class DomainMatchCookiePolicyTest {
-    CookieManager cookies = new CookieManager(null, new DomainMatchCookiePolicy());
+class BrowserLikeCookiePolicyTest {
+    CookieManager cookies = new CookieManager(null, new BrowserLikeCookiePolicy());
 
     @Test
     void doNotSendEvilCookiesFromPublicSuffexes() throws Exception {
         cookies = new CookieManager(null,
-                new DomainMatchCookiePolicy(d -> InternetDomainName.from(d).isPublicSuffix()));
+                new BrowserLikeCookiePolicy(d -> InternetDomainName.from(d).isPublicSuffix()));
 
         addCookie("http://evil.co.uk", List.of("session=attacker; Domain=co.uk"));
 
         assertThat(cookiesSentTo("http://bank.co.uk/")).isEmpty();
         assertThat(cookiesSentTo("http://co.uk/")).isEmpty();
+    }
+
+    @Test
+    void doesNotAllowPublicSuffixCookieFromExactHostToReachSubdomains() throws Exception {
+        cookies = new CookieManager(null,
+                new BrowserLikeCookiePolicy(d -> InternetDomainName.from(d).isPublicSuffix()));
+
+        addCookie("http://co.uk/", List.of("session=attacker; Domain=co.uk"));
+
+        assertThat(cookiesSentTo("http://bank.co.uk/")).isEmpty();
     }
 
     @Test
@@ -101,7 +111,7 @@ class DomainMatchCookiePolicyTest {
 
     @Test
     void rejectsDotlessDomainsThatAreNotTheHost() {
-        DomainMatchCookiePolicy policy = new DomainMatchCookiePolicy();
+        BrowserLikeCookiePolicy policy = new BrowserLikeCookiePolicy();
         var cookie = new HttpCookie("sid", "1");
 
         cookie.setDomain("com");

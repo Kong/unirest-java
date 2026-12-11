@@ -26,7 +26,6 @@
 package kong.unirest.core.java;
 
 import kong.unirest.core.Config;
-import kong.unirest.core.DomainBoundaryCookieStore;
 import kong.unirest.core.Proxy;
 import kong.unirest.core.UnirestConfigException;
 
@@ -54,8 +53,8 @@ class JavaClientBuilder implements Function<Config, HttpClient> {
         if(config.getCustomExecutor() != null){
             builder.executor(config.getCustomExecutor());
         }
-        if(config.getEnabledCookieManagement()){
-            builder = builder.cookieHandler(config.getCookieManager());
+        if(config.getCookieHandler() != null){
+            builder = builder.cookieHandler(config.getCookieHandler());
         }
         if(config.getProxy() != null){
             createProxy(builder, config.getProxy());

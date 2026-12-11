@@ -23,13 +23,14 @@
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
 
-package kong.unirest.core;
+package kong.unirest.cookies;
 
 import java.net.CookiePolicy;
 import java.net.HttpCookie;
 import java.net.URI;
-import java.util.Locale;
 import java.util.regex.Pattern;
+
+import static java.util.Locale.ROOT;
 
 /**
  * A {@link CookiePolicy} that accepts cookies only when their Domain attribute matches the
@@ -44,10 +45,8 @@ import java.util.regex.Pattern;
  * {@link PublicDomainMatcher} to reject domains that should not be used to set cookies,
  * such as {@code co.uk}.
  * </p>
- *
- * @see Config#cookiePolicy(CookiePolicy)
  */
-public class DomainMatchCookiePolicy implements CookiePolicy {
+public class BrowserLikeCookiePolicy implements CookiePolicy {
 
     /**
      * Determines whether a domain is a public suffix that cannot be used as a cookie domain.
@@ -69,7 +68,7 @@ public class DomainMatchCookiePolicy implements CookiePolicy {
     /**
      * Creates a policy that checks domain matching without checking public suffixes.
      */
-    public DomainMatchCookiePolicy() {
+    public BrowserLikeCookiePolicy() {
         this((d) -> false);
     }
 
@@ -78,7 +77,7 @@ public class DomainMatchCookiePolicy implements CookiePolicy {
      *
      * @param publicSuffixes matcher used to identify domains that cannot be cookie domains
      */
-    public DomainMatchCookiePolicy(PublicDomainMatcher publicSuffixes) {
+    public BrowserLikeCookiePolicy(PublicDomainMatcher publicSuffixes) {
         this.publicSuffixes = publicSuffixes;
     }
 
@@ -103,8 +102,13 @@ public class DomainMatchCookiePolicy implements CookiePolicy {
         if (domain.startsWith(".")) {
             domain = domain.substring(1);
         }
-        host = host.toLowerCase(Locale.ROOT);
-        domain = domain.toLowerCase(Locale.ROOT);
+        host = host.toLowerCase(ROOT);
+        domain = domain.toLowerCase(ROOT);
+
+        if(publicSuffixes.isDomainOnlyPublicDomain(domain)){
+            return false;
+        }
+
         if (host.equals(domain)) {
             return true;
         }
@@ -113,12 +117,6 @@ public class DomainMatchCookiePolicy implements CookiePolicy {
             return false;
         }
 
-        if(publicSuffixes.isDomainOnlyPublicDomain(domain)){
-            return false;
-        }
-
-        // HttpCookie.domainMatches does not check for a dot before the domain, so it is only used
-        // for dotless hosts such as localhost, which the CookieManager gives a host.local domain
         if (host.indexOf('.') == -1) {
             return HttpCookie.domainMatches(domain, host);
         }

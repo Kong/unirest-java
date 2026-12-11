@@ -25,6 +25,7 @@
 
 package BehaviorTests;
 
+import kong.unirest.cookies.BrowserLikeCookieManager;
 import kong.unirest.core.HttpResponse;
 import kong.unirest.core.JsonNode;
 import kong.unirest.core.Unirest;
@@ -47,7 +48,9 @@ public class BddTest {
         Unirest.shutDown(true);
         //TestUtil.debugApache();
         MockServer.reset();
-        Unirest.config().setObjectMapper(objectMapper).enableCookieManagement(true);
+        Unirest.config()
+                .setObjectMapper(objectMapper)
+                .cookieHandling(new BrowserLikeCookieManager());
         lock = new CountDownLatch(1);
         status = false;
         TestSSEConsumer.reset();
