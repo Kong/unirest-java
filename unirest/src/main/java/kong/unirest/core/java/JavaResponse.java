@@ -116,7 +116,7 @@ class JavaResponse extends RawResponseBase {
     }
 
     private static boolean isGzipped(String value) {
-        return "gzip".equalsIgnoreCase(value.toLowerCase().trim());
+        return "gzip".equalsIgnoreCase(value.trim());
     }
 
     @Override

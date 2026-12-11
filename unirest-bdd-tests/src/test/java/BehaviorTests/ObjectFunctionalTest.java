@@ -32,6 +32,7 @@ import kong.unirest.core.Unirest;
 
 import java.io.BufferedReader;
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
 
@@ -73,6 +74,21 @@ class ObjectFunctionalTest extends BddTest {
                 .getBody();
 
         assertEquals("caf\u00e9", r);
+    }
+
+    @Test
+    void contentReaderHonorsCharsetOfContentTypeWhenDefaultLocaleIsTurkish() {
+        Locale original = Locale.getDefault();
+        Locale.setDefault(Locale.forLanguageTag("tr"));
+        try {
+            var r = Unirest.get(MockServer.LATIN1)
+                    .asObject(i -> new BufferedReader(i.getContentReader()).lines().collect(Collectors.joining()))
+                    .getBody();
+
+            assertEquals("caf\u00e9", r);
+        } finally {
+            Locale.setDefault(original);
+        }
     }
 
     @Test

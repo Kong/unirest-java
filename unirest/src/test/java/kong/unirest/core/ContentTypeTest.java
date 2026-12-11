@@ -25,12 +25,21 @@
 
 package kong.unirest.core;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+
+import java.util.Locale;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ContentTypeTest {
+    private static final Locale defaultLocale = Locale.getDefault();
+
+    @AfterEach
+    void tearDown() {
+        Locale.setDefault(defaultLocale);
+    }
     @Test
     void checkForBinaryTypes() {
         assertTrue(ContentType.BINARY_OCTET_STREAM.isBinary());
@@ -44,6 +53,15 @@ class ContentTypeTest {
         assertTrue(ContentType.isBinary(ContentType.APPLICATION_OCTET_STREAM.getMimeType().toUpperCase()));
         assertFalse(ContentType.isBinary(ContentType.APPLICATION_JSON.getMimeType()));
         assertFalse(ContentType.isBinary(null));
+    }
+
+    @Test
+    void checkForBinaryTypesByString_whenDefaultLocaleIsTurkish() {
+        Locale.setDefault(Locale.forLanguageTag("tr"));
+
+        assertTrue(ContentType.isBinary("IMAGE/PNG"));
+        assertTrue(ContentType.isBinary("APPLICATION/OCTET-STREAM"));
+        assertFalse(ContentType.isBinary("APPLICATION/JSON"));
     }
 
     @Test

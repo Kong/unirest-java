@@ -28,6 +28,7 @@ package kong.unirest.core;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.util.HashSet;
+import java.util.Locale;
 import java.util.Set;
 
 import static java.nio.charset.StandardCharsets.ISO_8859_1;
@@ -200,7 +201,7 @@ public class ContentType {
         if(mimeType == null){
             return false;
         }
-        String lc = mimeType.toLowerCase();
+        String lc = mimeType.toLowerCase(Locale.ROOT);
         return lc.contains("binary") || BINARY_TYPES.contains(lc);
     }
 

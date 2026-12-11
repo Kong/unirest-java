@@ -27,6 +27,7 @@ package kong.unirest.core;
 
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -75,7 +76,7 @@ public class HttpMethod {
 	 * @return the corresponding HttpMethod instance
 	 */
 	public static HttpMethod valueOf(String verb){
-		return REGISTRY.computeIfAbsent(String.valueOf(verb).toUpperCase(), HttpMethod::new);
+		return REGISTRY.computeIfAbsent(String.valueOf(verb).toUpperCase(Locale.ROOT), HttpMethod::new);
 	}
 
 	/**

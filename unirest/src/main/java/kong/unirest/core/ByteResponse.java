@@ -72,7 +72,7 @@ public class ByteResponse extends BaseResponse<byte[]> {
     }
 
     public static boolean isGzipped(String value) {
-        return "gzip".equalsIgnoreCase(value.toLowerCase().trim());
+        return "gzip".equalsIgnoreCase(value.trim());
     }
 
     @Override

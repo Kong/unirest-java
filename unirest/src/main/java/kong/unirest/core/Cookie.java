@@ -157,7 +157,7 @@ public class Cookie {
     }
 
     private void parseSection(String[] sub) {
-        switch (sub[0].toLowerCase().trim()) {
+        switch (sub[0].toLowerCase(Locale.ROOT).trim()) {
             case "path": {
                 if(sub.length > 1) {
                     path = sub[1];

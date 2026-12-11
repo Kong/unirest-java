@@ -26,11 +26,20 @@
 package kong.unirest.core;
 
 import kong.unirest.core.HttpMethod;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+
+import java.util.Locale;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class HttpMethodTest {
+    private static final Locale defaultLocale = Locale.getDefault();
+
+    @AfterEach
+    void tearDown() {
+        Locale.setDefault(defaultLocale);
+    }
 
     @Test
     void equalsTest() {
@@ -44,5 +53,13 @@ class HttpMethodTest {
     @Test
     void notCaseSensitive() {
         assertEquals(HttpMethod.valueOf("GET"), HttpMethod.valueOf("get"));
+    }
+
+    @Test
+    void notCaseSensitive_whenDefaultLocaleIsTurkish() {
+        Locale.setDefault(Locale.forLanguageTag("tr"));
+
+        assertEquals(HttpMethod.OPTIONS, HttpMethod.valueOf("options"));
+        assertEquals("OPTIONS", HttpMethod.valueOf("options").name());
     }
 }

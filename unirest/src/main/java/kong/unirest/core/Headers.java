@@ -106,7 +106,7 @@ public class Headers {
     public int size() {
         return headers.stream()
                 .map(Header::getName)
-                .map(String::toLowerCase)
+                .map(name -> name.toLowerCase(Locale.ROOT))
                 .collect(toSet())
                 .size();
     }
