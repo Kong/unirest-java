@@ -9,7 +9,6 @@ All configuration is now done through ```Unirest.config()```
             .proxy("proxy.example.com", 8080)
             .setDefaultHeader("Accept", "application/json")
             .followRedirects(false)
-            .enableCookieManagement(false)
             .interceptor(new MyCustomInterceptor());
 ```
 
@@ -26,8 +25,7 @@ Changing Unirest's config should ideally be done once, or rarely. Once Unirest h
 | ```connectTimeout(int)```                              | Sets the connection timeout for all requests in millis                                                                                                                                         | 10000           |
 | ```connectionTTL(Duration)```                          | Add total time to live (TTL) by [Duration](https://docs.oracle.com/javase/8/docs/api/java/time/Duration.html). Good for moderns Java APIs.                                                     | -1              |
 | ```connectionTTL(long,TimeUnit)```                     | Total time to live (TTL)  defines maximum life span of persistent connections regardless of their expiration setting. No persistent connection will be re-used past its TTL value.             | -1              |
-| ```cookiePolicy(CookiePolicy)```                       | Set which response cookies are accepted when cookie management is enabled. See [Cookies](cookies.md).                                                                                          | DomainMatchCookiePolicy |
-| ```cookieStore(CookieStore)```                         | Set the store used for automatic cookie management. See [Cookies](cookies.md#custom-stores).                                                                                                   | DomainBoundaryCookieStore |
+| ```cookieHandling(CookieHandler)```                    | Set the handler for automatic cookie management. See [Cookies](cookies.md).                                                                                                                    | none |
 | ```defaultBaseUrl(String value)```                     | Set a default base URL to be used for all requests that do not already contain a scheme                                                                                                        |                 | 
 | ```disableHostNameVerification(Boolean value)```       | Sets the system property jdk.internal.httpclient.disableHostnameVerification. This will disable host name verification for ALL instances of Unirest or the Java client on the JVM              |                 | 
 | ```setDefaultHeader(String, String)```                 | Sets  a default header. Will overwrite if it exists                                                                                                                                            |                 |
@@ -35,7 +33,6 @@ Changing Unirest's config should ideally be done once, or rarely. Once Unirest h
 | ```addDefaultHeader(String, String)```                 | Adds a default header. Multiple for the same name can exist                                                                                                                                    |                 |
 | ```addDefaultHeader(String, Supplier<String>)```       | Add a default header by supplier. Good for setting trace tokens for microservice architectures.                                                                                                |                 |
 | ```setDefaultBasicAuth(String, String)```              | Add a default Basic Auth Header                                                                                                                                                                |                 |
-| ```enableCookieManagement(boolean)```                  | toggle accepting and storing cookies                                                                                                                                                           | false           |
 | ```errorHandler(Consumer<HttpResponse<?>> consumer)``` | Set a global error handler that will be invoked for any status > 400 or a parsing error                                                                                                        |                 | 
 | ```followRedirects(boolean)```                         | toggle following redirects                                                                                                                                                                     | true            |
 | ```interceptor(Interceptor value)```                   | Set a global Interceptor handler that will be invoked before and after each request                                                                                                            |                 | 
@@ -45,18 +42,20 @@ Changing Unirest's config should ideally be done once, or rarely. Once Unirest h
 | ```retryAfter(boolean,int)```                          | Automatically retry synchronous requests on 429/529 responses with the Retry-After response header as well as number of attempts                                                               | false           |
 | ```verifySsl(boolean)```                               | toggle enforcing SSL                                                                                                                                                                           | true            |
 
-## Cookie Policy
-Automatic cookie management is disabled by default. When enabled, the default
-```BrowserLikeCookiePolicy``` accepts cookies whose Domain matches the request host
-or an eligible parent domain. Any ```java.net.CookiePolicy``` can be used, including
-the JDK's own policies or your own implementation. See [Cookies](cookies.md) for
-storage, explicit cookies, and public-suffix checking.
+## Cookie handling
+Automatic cookie management is disabled by default. Configure a handler before the client
+starts. The optional cookie management module provides `BrowserLikeCookieManager`, which
+uses a browser-like policy and an in-memory store:
 
 ```java
+    import kong.unirest.cookies.BrowserLikeCookieManager;
+
     Unirest.config()
-            .enableCookieManagement(true)
-            .cookiePolicy(CookiePolicy.ACCEPT_ORIGINAL_SERVER);
+            .cookieHandling(new BrowserLikeCookieManager());
 ```
+
+See [Cookies](cookies.md) for the Maven dependency, custom handlers and stores, explicit
+cookies, and public-suffix checking.
 
 ##  Global Interceptor
 You can set a global interceptor for your configuration. This is invoked before and after each request.
