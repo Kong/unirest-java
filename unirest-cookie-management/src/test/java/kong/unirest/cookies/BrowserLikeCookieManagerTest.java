@@ -34,7 +34,7 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-class CookieHandlingTests {
+class BrowserLikeCookieManagerTest {
 
     @Test
     void canAcceptsAllCookies() throws Exception {
