@@ -16,13 +16,11 @@ cookie manager, add the cookie management module alongside `unirest-java-core`:
     <groupId>com.konghq</groupId>
     <artifactId>unirest-cookie-management</artifactId>
     <version>${unirest.version}</version>
-    <scope>compile</scope>
 </dependency>
 ```
 
-Define the Maven property `unirest.version` to match your Unirest core dependency. The explicit
-compile scope overrides the test scope currently specified for this module in the Unirest
-BOM. The module is optional; you can also use a JDK or custom `CookieHandler` without it.
+Define the Maven property `unirest.version` to match your Unirest core dependency. 
+The module is optional; you can also use a JDK or custom `CookieHandler` without it.
 
 Configure a handler before making requests to store accepted cookies from response
 `Set-Cookie` headers and send applicable cookies on later requests:
