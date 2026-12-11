@@ -26,6 +26,8 @@
 package kong.unirest.cookies;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.io.IOException;
 import java.net.*;
@@ -73,20 +75,19 @@ class BrowserLikeCookieManagerTest {
         assertThat(cookiesSentTo(cookies, "http://bank.example/")).isEmpty();
     }
 
-    @Test
-    void cookiesAreNotSentToAHostThatOnlySharesASuffix() throws Exception {
-        for (String cookie : List.of(
+    @ParameterizedTest
+    @ValueSource(strings = {
                 "session=abc",
                 "session=abc; Domain=bank.example",
                 "session=abc; Max-Age=60",
-                "session=abc; Domain=bank.example; Max-Age=60")) {
+                "session=abc; Domain=bank.example; Max-Age=60"
+    })
+    void cookiesAreNotSentToAHostThatOnlySharesASuffix(String cookie) throws Exception {
+        var cookies = new BrowserLikeCookieManager();
 
-            var cookies = new BrowserLikeCookieManager();
+        setCookies(cookies, "http://bank.example/", cookie);
 
-            setCookies(cookies, "http://bank.example/", cookie);
-
-            assertThat(cookiesSentTo(cookies, "http://notbank.example/")).as(cookie).isEmpty();
-        }
+        assertThat(cookiesSentTo(cookies, "http://notbank.example/")).as(cookie).isEmpty();
     }
 
     @Test
@@ -98,17 +99,18 @@ class BrowserLikeCookieManagerTest {
         assertThat(cookiesSentTo(cookies, "http://110.0.0.1/")).isEmpty();
     }
 
-    @Test
-    void cookiesAreStillSentToTheirDomainAndSubdomains() throws Exception {
-        for (String cookie : List.of("session=abc; Domain=bank.example", "session=abc; Domain=.bank.example")) {
-            var cookies = new BrowserLikeCookieManager();
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "session=abc; Domain=bank.example",
+            "session=abc; Domain=.bank.example"})
+    void cookiesAreStillSentToTheirDomainAndSubdomains(String cookie) throws Exception {
+        var cookies = new BrowserLikeCookieManager();
 
-            setCookies(cookies, "http://bank.example/", cookie);
+        setCookies(cookies, "http://bank.example/", cookie);
 
-            assertThat(cookiesSentTo(cookies, "http://bank.example/")).as(cookie).containsExactly("session=abc");
-            assertThat(cookiesSentTo(cookies, "http://BANK.example/")).as(cookie).containsExactly("session=abc");
-            assertThat(cookiesSentTo(cookies, "http://www.bank.example/")).as(cookie).containsExactly("session=abc");
-        }
+        assertThat(cookiesSentTo(cookies, "http://bank.example/")).as(cookie).containsExactly("session=abc");
+        assertThat(cookiesSentTo(cookies, "http://BANK.example/")).as(cookie).containsExactly("session=abc");
+        assertThat(cookiesSentTo(cookies, "http://www.bank.example/")).as(cookie).containsExactly("session=abc");
     }
 
     @Test
@@ -124,22 +126,20 @@ class BrowserLikeCookieManagerTest {
         cookies.put(new URI(url), Map.of("Set-Cookie", List.of(e1)));
     }
 
-    @Test
-    void anInsecureResponseCannotReplaceASecureCookie() throws Exception {
-        for (String cookie : List.of(
+    @ParameterizedTest
+    @ValueSource(strings = {
                 "session=attacker",
                 "session=attacker; Path=/account",
                 "session=attacker; Domain=bank.example",
-                "session=attacker; Domain=www.bank.example")) {
+                "session=attacker; Domain=www.bank.example"
+    })
+    void anInsecureResponseCannotReplaceASecureCookie(String cookie) throws Exception {
+        var cookies = new BrowserLikeCookieManager();
 
-            // a parent domain needs a policy laxer than the default ACCEPT_ORIGINAL_SERVER
-            var cookies = new BrowserLikeCookieManager();
+        setCookies(cookies, "https://www.bank.example/", "session=abc; Domain=bank.example; Secure");
+        setCookies(cookies, "http://www.bank.example/account", cookie);
 
-            setCookies(cookies, "https://www.bank.example/", "session=abc; Domain=bank.example; Secure");
-            setCookies(cookies, "http://www.bank.example/account", cookie);
-
-            assertThat(cookiesSentTo(cookies, "https://www.bank.example/account")).as(cookie).containsExactly("session=abc");
-        }
+        assertThat(cookiesSentTo(cookies, "https://www.bank.example/account")).as(cookie).containsExactly("session=abc");
     }
 
     @Test
