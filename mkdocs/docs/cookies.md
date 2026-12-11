@@ -69,20 +69,15 @@ if (session != null) {
 
 ## Cookie policies
 
-When automatic cookie management is enabled, Unirest uses a `java.net.CookieManager`
-with a `DomainMatchCookiePolicy`. This policy decides which response cookies to accept;
-it accepts cookies without a `Domain` attribute, or when the `Domain` matches the request
-host or an eligible parent domain. Matching is case-insensitive, ignores a leading dot,
-and does not allow partial-label matches (for example, `api.example.com` can set a cookie
-for `example.com`, but not for `other.example.com`).
+When automatic cookie management is enabled, Unirest uses a `java.net.CookieManager` with
+the JDK's `CookiePolicy.ACCEPT_ORIGINAL_SERVER`. That is the strictest of the JDK policies:
+it only accepts a cookie whose `Domain` matches the host the request went to, and a `Domain`
+such as `bank.example` from a response from `www.bank.example` is rejected. Cookies set with
+no `Domain` attribute are accepted.
 
-The default policy does **not** consult a public suffix list, so a host such as
-`shop.co.uk` can set a cookie for `co.uk` unless a public-suffix matcher is provided. See
-[Public suffixes with Guava](#public-suffixes-with-guava) below.
-
-You can instead provide any `java.net.CookiePolicy` (such as
-`CookiePolicy.ACCEPT_ORIGINAL_SERVER`, `ACCEPT_NONE`, or `ACCEPT_ALL`; note that
-`ACCEPT_ALL` allows one host to set a cookie for another):
+You can provide any `java.net.CookiePolicy` (`ACCEPT_NONE`, `ACCEPT_ALL`, Unirest's
+`DomainMatchCookiePolicy`, or your own); note that `ACCEPT_ALL` allows one host to set a
+cookie for another:
 
 ```java
 import java.net.CookiePolicy;
@@ -90,11 +85,28 @@ import kong.unirest.core.Unirest;
 
 Unirest.config()
         .enableCookieManagement(true)
-        .cookiePolicy(CookiePolicy.ACCEPT_ORIGINAL_SERVER);
+        .cookiePolicy(CookiePolicy.ACCEPT_ALL);
 ```
 
-A custom policy replaces the default domain policy, so combine it with
-`DomainMatchCookiePolicy` if you want both checks:
+`DomainMatchCookiePolicy` is the looser RFC 6265 domain match: it accepts cookies without a
+`Domain` attribute, or when the `Domain` matches the request host or an eligible parent
+domain. Matching is case-insensitive, ignores a leading dot, and does not allow partial-label
+matches (for example, `api.example.com` can set a cookie for `example.com`, but not for
+`other.example.com`). It does **not** consult a public suffix list, so a host such as
+`shop.co.uk` can set a cookie for `co.uk` unless a public-suffix matcher is provided. See
+[Public suffixes with Guava](#public-suffixes-with-guava) below.
+
+```java
+import kong.unirest.core.DomainMatchCookiePolicy;
+import kong.unirest.core.Unirest;
+
+Unirest.config()
+        .enableCookieManagement(true)
+        .cookiePolicy(new DomainMatchCookiePolicy());
+```
+
+A custom policy replaces the configured one, so combine it with another policy if you want
+both checks:
 
 ```java
 import kong.unirest.core.DomainMatchCookiePolicy;
@@ -177,3 +189,23 @@ store.removeAll();
 Replacing the default store—or passing `null` to `cookieStore(null)`, which selects the
 JDK's in-memory store—removes `DomainBoundaryCookieStore`'s protections. A custom store
 is responsible for its own persistence and equivalent security checks.
+
+## Custom cookie managers
+
+Unirest builds a `java.net.CookieManager` over the configured store and policy. To take over
+cookie handling completely, for example with a manager that implements a newer cookie spec,
+set your own:
+
+```java
+import java.net.CookieManager;
+import java.net.CookiePolicy;
+import kong.unirest.core.Unirest;
+
+Unirest.config()
+        .enableCookieManagement(true)
+        .cookieManager(new CookieManager(myStore, CookiePolicy.ACCEPT_ORIGINAL_SERVER));
+```
+
+A manager owns its own store and policy, so configuring both a manager and a `cookieStore`
+or `cookiePolicy` throws `UnirestConfigException`. A custom manager is responsible for its
+own security checks; none of the defaults described above apply to it.
