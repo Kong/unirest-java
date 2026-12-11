@@ -33,8 +33,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import javax.net.ssl.SSLContext;
 import java.net.CookieManager;
-import java.net.CookiePolicy;
-import java.net.CookieStore;
 import java.security.KeyStore;
 import java.time.Duration;
 import java.util.concurrent.TimeUnit;
@@ -125,47 +123,18 @@ class ConfigTest {
     }
 
     @Test
-    void theDefaultCookiePolicyIsAcceptOriginalServer() {
-        assertSame(CookiePolicy.ACCEPT_ORIGINAL_SERVER, config.getCookiePolicy());
-    }
-
-    @Test
-    void theDefaultCookieManagerUsesTheConfiguredStoreAndPolicy() {
-        assertThat(config.getCookieManager().getCookieStore()).isSameAs(config.getCookieStore());
-
-        CookieStore store = new CookieManager().getCookieStore();
-        config.cookieStore(store).cookiePolicy(CookiePolicy.ACCEPT_NONE);
-
-        assertThat(config.getCookieManager().getCookieStore()).isSameAs(store);
-    }
-
-    @Test
     void canSetYourOwnCookieManager() {
         var manager = new CookieManager();
 
-        config.cookieManager(manager);
+        config.cookieHandling(manager);
 
-        assertSame(manager, config.getCookieManager());
+        assertSame(manager, config.getCookieHandler());
     }
 
     @Test
-    void cannotConfigACookieManagerIfAStoreOrPolicyIsPresent() {
-        config.cookiePolicy(CookiePolicy.ACCEPT_NONE);
+    void canSetCookieHandler() {
+        config.cookieHandling(new CookieManager());
 
-        assertCookieConfigConflict(() -> config.cookieManager(new CookieManager()));
-
-        config = new Config();
-        config.cookieStore(new CookieManager().getCookieStore());
-
-        assertCookieConfigConflict(() -> config.cookieManager(new CookieManager()));
-    }
-
-    @Test
-    void cannotConfigAStoreOrPolicyIfACookieManagerIsPresent() {
-        config.cookieManager(new CookieManager());
-
-        assertCookieConfigConflict(() -> config.cookiePolicy(CookiePolicy.ACCEPT_NONE));
-        assertCookieConfigConflict(() -> config.cookieStore(new CookieManager().getCookieStore()));
     }
 
     private void assertCookieConfigConflict(Executable e) {

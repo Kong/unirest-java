@@ -23,7 +23,7 @@
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
 
-package kong.unirest.core;
+package kong.unirest.cookies;
 
 import java.net.CookieManager;
 import java.net.CookieStore;
@@ -44,7 +44,7 @@ import java.util.stream.Collectors;
  * that are Secure or would replace a Secure cookie.
  * </p>
  */
-public class DomainBoundaryCookieStore implements CookieStore {
+public class BrowserLikeCookieStore implements CookieStore {
 
     private final CookieStore store = new CookieManager().getCookieStore();
 

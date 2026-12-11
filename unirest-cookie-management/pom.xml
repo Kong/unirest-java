@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>com.konghq</groupId>
+        <artifactId>unirest-java-parent</artifactId>
+        <version>4.12.16-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>unirest-cookie-management</artifactId>
+
+    <properties>
+        <main.dir>${project.parent.basedir}</main.dir>
+    </properties>
+
+    <!-- This project should have ZERO dependencies -->
+</project>

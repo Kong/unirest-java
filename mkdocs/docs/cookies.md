@@ -76,7 +76,7 @@ such as `bank.example` from a response from `www.bank.example` is rejected. Cook
 no `Domain` attribute are accepted.
 
 You can provide any `java.net.CookiePolicy` (`ACCEPT_NONE`, `ACCEPT_ALL`, Unirest's
-`DomainMatchCookiePolicy`, or your own); note that `ACCEPT_ALL` allows one host to set a
+`BrowserLikeCookiePolicy`, or your own); note that `ACCEPT_ALL` allows one host to set a
 cookie for another:
 
 ```java
@@ -88,7 +88,7 @@ Unirest.config()
         .cookiePolicy(CookiePolicy.ACCEPT_ALL);
 ```
 
-`DomainMatchCookiePolicy` is the looser RFC 6265 domain match: it accepts cookies without a
+`BrowserLikeCookiePolicy` is the looser RFC 6265 domain match: it accepts cookies without a
 `Domain` attribute, or when the `Domain` matches the request host or an eligible parent
 domain. Matching is case-insensitive, ignores a leading dot, and does not allow partial-label
 matches (for example, `api.example.com` can set a cookie for `example.com`, but not for
@@ -97,7 +97,7 @@ matches (for example, `api.example.com` can set a cookie for `example.com`, but 
 [Public suffixes with Guava](#public-suffixes-with-guava) below.
 
 ```java
-import kong.unirest.core.DomainMatchCookiePolicy;
+import kong.unirest.cookies.BrowserLikeCookiePolicy;
 import kong.unirest.core.Unirest;
 
 Unirest.config()
@@ -109,7 +109,7 @@ A custom policy replaces the configured one, so combine it with another policy i
 both checks:
 
 ```java
-import kong.unirest.core.DomainMatchCookiePolicy;
+import kong.unirest.cookies.BrowserLikeCookiePolicy;
 import kong.unirest.core.Unirest;
 
 DomainMatchCookiePolicy domainPolicy = new DomainMatchCookiePolicy();
@@ -133,14 +133,14 @@ your application (choose a maintained version appropriate for your project):
 </dependency>
 ```
 
-Pass a `PublicDomainMatcher` to `DomainMatchCookiePolicy`. The matcher receives a
+Pass a `PublicDomainMatcher` to `BrowserLikeCookiePolicy`. The matcher receives a
 lowercased domain with no leading dot and returns `true` if that domain should be rejected
 as a parent cookie domain. This example also rejects malformed domains before calling
 `InternetDomainName.from`:
 
 ```java
 import com.google.common.net.InternetDomainName;
-import kong.unirest.core.DomainMatchCookiePolicy;
+import kong.unirest.cookies.BrowserLikeCookiePolicy;
 import kong.unirest.core.Unirest;
 
 DomainMatchCookiePolicy.PublicDomainMatcher publicSuffixMatcher = domain ->
@@ -163,7 +163,7 @@ calling it.
 
 ## Custom stores
 
-By default, Unirest uses an in-memory `DomainBoundaryCookieStore`, which prevents
+By default, Unirest uses an in-memory `BrowserLikeCookieStore`, which prevents
 partial-label domain matches (such as `example.com` matching `notexample.com`), rejects
 `Secure` cookies received over HTTP, and prevents HTTP responses from replacing
 overlapping `Secure` cookies.
@@ -179,7 +179,6 @@ import kong.unirest.core.Unirest;
 // Replace with your own CookieStore implementation if persistence is needed.
 CookieStore store = new CookieManager().getCookieStore();
 Unirest.config()
-        .enableCookieManagement(true)
         .cookieStore(store);
 
 // Clear cookies from this store when they are no longer needed.
@@ -187,7 +186,7 @@ store.removeAll();
 ```
 
 Replacing the default store—or passing `null` to `cookieStore(null)`, which selects the
-JDK's in-memory store—removes `DomainBoundaryCookieStore`'s protections. A custom store
+JDK's in-memory store—removes `BrowserLikeCookieStore`'s protections. A custom store
 is responsible for its own persistence and equivalent security checks.
 
 ## Custom cookie managers

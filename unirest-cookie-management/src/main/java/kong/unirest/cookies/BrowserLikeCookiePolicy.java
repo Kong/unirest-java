@@ -23,7 +23,7 @@
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
 
-package kong.unirest.core;
+package kong.unirest.cookies;
 
 import java.net.CookiePolicy;
 import java.net.HttpCookie;
@@ -44,10 +44,8 @@ import java.util.regex.Pattern;
  * {@link PublicDomainMatcher} to reject domains that should not be used to set cookies,
  * such as {@code co.uk}.
  * </p>
- *
- * @see Config#cookiePolicy(CookiePolicy)
  */
-public class DomainMatchCookiePolicy implements CookiePolicy {
+public class BrowserLikeCookiePolicy implements CookiePolicy {
 
     /**
      * Determines whether a domain is a public suffix that cannot be used as a cookie domain.
@@ -69,7 +67,7 @@ public class DomainMatchCookiePolicy implements CookiePolicy {
     /**
      * Creates a policy that checks domain matching without checking public suffixes.
      */
-    public DomainMatchCookiePolicy() {
+    public BrowserLikeCookiePolicy() {
         this((d) -> false);
     }
 
@@ -78,7 +76,7 @@ public class DomainMatchCookiePolicy implements CookiePolicy {
      *
      * @param publicSuffixes matcher used to identify domains that cannot be cookie domains
      */
-    public DomainMatchCookiePolicy(PublicDomainMatcher publicSuffixes) {
+    public BrowserLikeCookiePolicy(PublicDomainMatcher publicSuffixes) {
         this.publicSuffixes = publicSuffixes;
     }
 

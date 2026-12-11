@@ -47,7 +47,7 @@ Changing Unirest's config should ideally be done once, or rarely. Once Unirest h
 
 ## Cookie Policy
 Automatic cookie management is disabled by default. When enabled, the default
-```DomainMatchCookiePolicy``` accepts cookies whose Domain matches the request host
+```BrowserLikeCookiePolicy``` accepts cookies whose Domain matches the request host
 or an eligible parent domain. Any ```java.net.CookiePolicy``` can be used, including
 the JDK's own policies or your own implementation. See [Cookies](cookies.md) for
 storage, explicit cookies, and public-suffix checking.

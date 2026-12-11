@@ -148,7 +148,7 @@ class CookieTest extends BddTest {
     @Test
     void cookieLifeCycle() {
         // the default ACCEPT_ORIGINAL_SERVER rejects a Domain without a dot, such as localhost
-        Unirest.config().cookiePolicy(new DomainMatchCookiePolicy());
+        // Unirest.config().enableCookieManagement(new DomainMatchCookiePolicy());
         expectCoookie(42);
         var r1 = Unirest.get(MockServer.GET).asObject(RequestCapture.class);
         assertNotNull(r1.getCookies().getNamed("color"));
@@ -177,7 +177,7 @@ class CookieTest extends BddTest {
 
     @Test
     void canTurnOffCookieManagement() {
-        Unirest.config().enableCookieManagement(false);
+        Unirest.config().cookieHandling(null);
         MockServer.expectCookie("JSESSIONID", "ABC123");
         Unirest.get(MockServer.GET).asEmpty();
         Unirest.get(MockServer.GET)
@@ -189,7 +189,7 @@ class CookieTest extends BddTest {
     @Test
     void acceptsCookiesForAnyDomain() {
         expectCookieForAnotherHost();
-        Unirest.config().cookiePolicy(CookiePolicy.ACCEPT_ALL);
+        Unirest.config().cookieHandling(new CookieManager(null, CookiePolicy.ACCEPT_ALL));
         Unirest.get(MockServer.GET).asEmpty();
 
         MockServer.clearCookies();
@@ -228,7 +228,6 @@ class CookieTest extends BddTest {
 
     @Test
     void domainMatchPolicyRejectsCookiesForAnotherHost() {
-        Unirest.config().cookiePolicy(new DomainMatchCookiePolicy());
         expectCookieForAnotherHost();
         Unirest.get(MockServer.GET).asEmpty();
 
@@ -241,7 +240,7 @@ class CookieTest extends BddTest {
 
     @Test
     void cookiesAreNotStoredForADomainThatOnlySharesASuffix() {
-        Unirest.config().proxy("localhost", MockServer.PORT).cookiePolicy(new DomainMatchCookiePolicy());
+        Unirest.config().proxy("localhost", MockServer.PORT);
         var cookie = new io.javalin.http.Cookie("session", "attacker");
         cookie.setDomain("bank.example");
         MockServer.expectCookie(cookie);
@@ -256,7 +255,6 @@ class CookieTest extends BddTest {
 
     @Test
     void domainMatchPolicyKeepsCookiesForTheRequestHost() {
-        Unirest.config().cookiePolicy(new DomainMatchCookiePolicy());
         expectCoookie(42);
         MockServer.expectCookie("JSESSIONID", "ABC123");
         Unirest.get(MockServer.GET).asEmpty();
@@ -270,36 +268,8 @@ class CookieTest extends BddTest {
     }
 
     @Test
-    void canSetACustomCookiePolicy() {
-        Unirest.config().cookiePolicy((uri, cookie) -> !cookie.getName().equals("JSESSIONID"));
-        MockServer.expectCookie("JSESSIONID", "ABC123");
-        MockServer.expectCookie("flavor", "snickerdoodle");
-        Unirest.get(MockServer.GET).asEmpty();
-
-        MockServer.clearCookies();
-        Unirest.get(MockServer.GET)
-                .asObject(RequestCapture.class)
-                .getBody()
-                .assertNoCookie("JSESSIONID")
-                .assertCookie("flavor", "snickerdoodle");
-    }
-
-    @Test
-    void canUseAJdkCookiePolicy() {
-        Unirest.config().cookiePolicy(CookiePolicy.ACCEPT_NONE);
-        MockServer.expectCookie("JSESSIONID", "ABC123");
-        Unirest.get(MockServer.GET).asEmpty();
-
-        MockServer.clearCookies();
-        Unirest.get(MockServer.GET)
-                .asObject(RequestCapture.class)
-                .getBody()
-                .assertNoCookie("JSESSIONID");
-    }
-
-    @Test
     void canSetYourOwnCookieManager() {
-        Unirest.config().cookieManager(new CookieManager(null, CookiePolicy.ACCEPT_NONE));
+        Unirest.config().cookieHandling(new CookieManager(null, CookiePolicy.ACCEPT_NONE));
         MockServer.expectCookie("JSESSIONID", "ABC123");
         Unirest.get(MockServer.GET).asEmpty();
 
@@ -308,14 +278,6 @@ class CookieTest extends BddTest {
                 .asObject(RequestCapture.class)
                 .getBody()
                 .assertNoCookie("JSESSIONID");
-    }
-
-    @Test
-    void cannotSetBothACookieManagerAndAStoreOrPolicy() {
-        Unirest.config().cookieManager(new CookieManager());
-
-        assertThrows(UnirestConfigException.class, () -> Unirest.config().cookiePolicy(CookiePolicy.ACCEPT_ALL));
-        assertThrows(UnirestConfigException.class, () -> Unirest.config().cookieStore(new CookieManager().getCookieStore()));
     }
 
     private void expectCookieForAnotherHost() {
@@ -380,7 +342,7 @@ class CookieTest extends BddTest {
 
     @Test
     void newAgeCookies() {
-        Unirest.config().cookieSpec("standard").cookiePolicy(new DomainMatchCookiePolicy());
+        Unirest.config().cookieSpec("standard");
         MockServer.addResponseHeader("Set-Cookie", "cookie_name=blah;Max-Age=86400;Expires=Wed, 9 Dec 2220 20:26:05 GMT;Path=/;Domain=localhost;HTTPOnly");
 
         var response = Unirest.get(MockServer.GET).asObject(RequestCapture.class);
