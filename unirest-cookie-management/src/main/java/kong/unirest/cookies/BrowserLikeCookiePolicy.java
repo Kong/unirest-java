@@ -42,28 +42,14 @@ import static java.util.Locale.ROOT;
  * </p>
  * <p>
  * By default, this policy does not check whether a Domain is a public suffix. Supply a
- * {@link PublicDomainMatcher} to reject domains that should not be used to set cookies,
+ * {@link PublicSuffixMatcher} to reject domains that should not be used to set cookies,
  * such as {@code co.uk}.
  * </p>
  */
 public class BrowserLikeCookiePolicy implements CookiePolicy {
 
-    /**
-     * Determines whether a domain is a public suffix that cannot be used as a cookie domain.
-     */
-    @FunctionalInterface
-    public interface PublicDomainMatcher {
-        /**
-         * Checks whether the given domain is a public suffix.
-         *
-         * @param domain the normalized domain to check, without a leading dot
-         * @return {@code true} if the domain is a public suffix
-         */
-        boolean isDomainOnlyPublicDomain(String domain);
-    }
-
     private static final Pattern IPV4 = Pattern.compile("\\d{1,3}(\\.\\d{1,3}){3}");
-    private final PublicDomainMatcher publicSuffixes;
+    private final PublicSuffixMatcher publicSuffixes;
 
     /**
      * Creates a policy that checks domain matching without checking public suffixes.
@@ -77,7 +63,7 @@ public class BrowserLikeCookiePolicy implements CookiePolicy {
      *
      * @param publicSuffixes matcher used to identify domains that cannot be cookie domains
      */
-    public BrowserLikeCookiePolicy(PublicDomainMatcher publicSuffixes) {
+    public BrowserLikeCookiePolicy(PublicSuffixMatcher publicSuffixes) {
         this.publicSuffixes = publicSuffixes;
     }
 
@@ -105,7 +91,7 @@ public class BrowserLikeCookiePolicy implements CookiePolicy {
         host = host.toLowerCase(ROOT);
         domain = domain.toLowerCase(ROOT);
 
-        if(publicSuffixes.isDomainOnlyPublicDomain(domain)){
+        if(publicSuffixes.isDomainOnlyPublicSuffix(domain)){
             return false;
         }
 

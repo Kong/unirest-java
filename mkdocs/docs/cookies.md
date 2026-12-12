@@ -117,25 +117,19 @@ your application (choose a maintained version appropriate for your project):
 </dependency>
 ```
 
-Pass a `PublicDomainMatcher` to `BrowserLikeCookiePolicy`. The matcher receives a
+Pass a `PublicSuffixMatcher` to `BrowserLikeCookiePolicy`. The matcher receives a
 lowercased domain with no leading dot and returns `true` if that domain should be rejected.
 This example also rejects malformed domains before calling
 `InternetDomainName.from`:
 
 ```java
-import com.google.common.net.InternetDomainName;
-import kong.unirest.cookies.BrowserLikeCookieManager;
-import kong.unirest.cookies.BrowserLikeCookiePolicy;
-import kong.unirest.cookies.BrowserLikeCookieStore;
-import kong.unirest.core.Unirest;
 
-BrowserLikeCookiePolicy.PublicDomainMatcher publicSuffixMatcher = domain ->
+PublicSuffixMatcher publicSuffixMatcher = domain ->
         !InternetDomainName.isValid(domain)
                 || InternetDomainName.from(domain).isPublicSuffix();
 
 Unirest.config()
-        .cookieHandling(new BrowserLikeCookieManager(new BrowserLikeCookieStore(),
-                new BrowserLikeCookiePolicy(publicSuffixMatcher)));
+        .cookieHandling(new BrowserLikeCookieManager(publicSuffixMatcher));
 ```
 
 With this configuration, `Domain=co.uk` from `shop.co.uk` is rejected, preventing that

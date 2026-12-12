@@ -56,6 +56,15 @@ public class BrowserLikeCookieManager extends CookieManager {
     }
 
     /**
+     * Creates a manager with a public domain matcher which is also passed to the
+     * BrowserLikeCookiePolicy
+     * @param matcher the public domain matcher
+     */
+    public BrowserLikeCookieManager(PublicSuffixMatcher matcher){
+        this(new BrowserLikeCookieStore(), new BrowserLikeCookiePolicy(matcher));
+    }
+
+    /**
      * Creates a manager with the given store and policy.
      *
      * @param store the cookie store; responsible for enforcing host-only scope
