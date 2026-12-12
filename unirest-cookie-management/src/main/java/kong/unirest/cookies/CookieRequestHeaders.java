@@ -52,11 +52,8 @@ class CookieRequestHeaders {
         }
         matches.sort(Comparator.comparingInt((HttpCookie cookie) -> cookie.getPath().length()).reversed());
         var headers = new ArrayList<String>();
-        if (!matches.isEmpty() && matches.get(0).getVersion() > 0) {
-            headers.add("$Version=\"1\"");
-        }
         for (HttpCookie cookie : matches) {
-            headers.add(cookie.toString());
+            headers.add(cookie.getName() + "=" + cookie.getValue());
         }
         return Map.of("Cookie", Collections.unmodifiableList(headers));
     }

@@ -36,6 +36,9 @@ Unirest.get("https://example.com/login").asEmpty();
 Unirest.get("https://example.com/account").asString();
 ```
 
+The browser-like manager sends cookies as name/value pairs without legacy `$Version`,
+`$Path`, or `$Domain` metadata.
+
 Each new `BrowserLikeCookieManager` stores cookies in memory; they are not persisted
 across application restarts. Pass separate managers to separate instances for isolated
 stores, or share a manager to share its store. Use `cookieHandling(null)` to disable

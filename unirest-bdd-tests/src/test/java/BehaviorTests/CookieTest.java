@@ -126,8 +126,23 @@ class CookieTest extends BddTest {
         Unirest.get(MockServer.GET)
                 .asObject(RequestCapture.class)
                 .getBody()
+                .assertHeaderSize("Cookie", 1)
+                .assertHeader("Cookie", header -> header.assertRawValue("SID=upper; sid=lower"))
                 .assertCookie("SID", "upper")
                 .assertCookie("sid", "lower");
+    }
+
+    @Test
+    void sendsPersistentCookieWithoutLegacyMetadataOverHttp() {
+        MockServer.addResponseHeader("Set-Cookie", "s=1; Max-Age=60; Path=/");
+        Unirest.get(MockServer.GET).asEmpty();
+
+        MockServer.clearHeaders();
+        Unirest.get(MockServer.GET)
+                .asObject(RequestCapture.class)
+                .getBody()
+                .assertHeaderSize("Cookie", 1)
+                .assertHeader("Cookie", header -> header.assertRawValue("s=1"));
     }
 
     @Test
