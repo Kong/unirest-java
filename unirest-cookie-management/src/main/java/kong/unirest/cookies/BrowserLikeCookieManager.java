@@ -25,9 +25,15 @@
 package kong.unirest.cookies;
 
 import java.net.CookieManager;
+import java.net.CookiePolicy;
+import java.net.CookieStore;
 
 public class BrowserLikeCookieManager extends CookieManager {
-    public BrowserLikeCookieManager(){
-        super(new BrowserLikeCookieStore(), new BrowserLikeCookiePolicy());
+    public BrowserLikeCookieManager() {
+        this(new BrowserLikeCookieStore(), new BrowserLikeCookiePolicy());
+    }
+
+    public BrowserLikeCookieManager(CookieStore store, CookiePolicy policy) {
+        super(store, policy);
     }
 }
