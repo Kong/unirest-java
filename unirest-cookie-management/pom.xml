@@ -8,6 +8,9 @@
     </parent>
 
     <artifactId>unirest-cookie-management</artifactId>
+    <name>unirest-cookie-management</name>
+    <description>Cookie handlers for Unirest and the JDK</description>
+    <packaging>jar</packaging>
 
     <properties>
         <main.dir>${project.parent.basedir}</main.dir>
