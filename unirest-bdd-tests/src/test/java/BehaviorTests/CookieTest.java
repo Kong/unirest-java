@@ -227,6 +227,23 @@ class CookieTest extends BddTest {
     }
 
     @Test
+    void hostOnlyCookiesAreNotSentToSubdomains() {
+        Unirest.config().proxy("localhost", MockServer.PORT);
+        MockServer.expectCookie("JSESSIONID", "ABC123");
+        Unirest.get("http://bank.example/get").asEmpty();
+
+        MockServer.clearCookies();
+        Unirest.get("http://bank.example/get")
+                .asObject(RequestCapture.class)
+                .getBody()
+                .assertCookie("JSESSIONID", "ABC123");
+        Unirest.get("http://www.bank.example/get")
+                .asObject(RequestCapture.class)
+                .getBody()
+                .assertNoCookie("JSESSIONID");
+    }
+
+    @Test
     void domainMatchPolicyRejectsCookiesForAnotherHost() {
         expectCookieForAnotherHost();
         Unirest.get(MockServer.GET).asEmpty();
