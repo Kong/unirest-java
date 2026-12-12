@@ -30,13 +30,9 @@ import java.net.CookiePolicy;
 import java.net.CookieStore;
 import java.net.HttpCookie;
 import java.net.URI;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.StringTokenizer;
 
 /**
  * A {@link CookieManager} that preserves the distinction between host-only cookies and
@@ -55,6 +51,10 @@ import java.util.StringTokenizer;
  * </p>
  */
 public class BrowserLikeCookieManager extends CookieManager {
+    private final CookiePaths paths = new CookiePaths();
+    private final CookiePorts ports = new CookiePorts();
+    private final CookieResponseParser responseParser = new CookieResponseParser();
+    private final CookieRequestHeaders cookieRequestHeaders = new CookieRequestHeaders(paths, ports);
     private volatile CookiePolicy acceptancePolicy;
 
     /**
@@ -107,31 +107,7 @@ public class BrowserLikeCookieManager extends CookieManager {
         if (uri == null || requestHeaders == null) {
             throw new IllegalArgumentException("Argument is null");
         }
-        var matches = new ArrayList<HttpCookie>();
-        String path = CookiePaths.requestPath(uri);
-        for (HttpCookie cookie : getCookieStore().get(uri)) {
-            if (matchesRequest(uri, path, cookie)) {
-                matches.add(cookie);
-            }
-        }
-        matches.sort(Comparator.comparingInt((HttpCookie cookie) -> cookie.getPath().length()).reversed());
-        var headers = new ArrayList<String>();
-        if (!matches.isEmpty() && matches.get(0).getVersion() > 0) {
-            headers.add("$Version=\"1\"");
-        }
-        for (HttpCookie cookie : matches) {
-            headers.add(cookie.toString());
-        }
-        return Map.of("Cookie", Collections.unmodifiableList(headers));
-    }
-
-    private static boolean matchesRequest(URI uri, String path, HttpCookie cookie) {
-        String scheme = uri.getScheme();
-        return CookiePaths.matches(path, cookie.getPath())
-                && (!cookie.getSecure() || "https".equalsIgnoreCase(scheme))
-                && (!cookie.isHttpOnly() || "http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme))
-                && (cookie.getPortlist() == null || cookie.getPortlist().isEmpty()
-                    || containsPort(cookie.getPortlist(), requestPort(uri)));
+        return cookieRequestHeaders.create(uri, getCookieStore());
     }
 
     /**
@@ -160,16 +136,12 @@ public class BrowserLikeCookieManager extends CookieManager {
 
     private void storeCookies(URI uri, String header) {
         try {
-            var cookies = HttpCookie.parse(header);
-            var cookieHeaders = cookies.size() == 1 ? List.of(header) : splitCookieHeaders(header);
-            for (int i = 0; i < cookies.size(); i++) {
-                HttpCookie cookie = cookies.get(i);
-                applyMaxAge(cookie, cookieHeaders.get(i));
+            for (HttpCookie cookie : responseParser.parse(header)) {
                 if (!validCookiePrefix(uri, cookie)) {
                     continue;
                 }
                 setDefaultPath(uri, cookie);
-                if (portMatches(uri, cookie) && shouldAccept(uri, cookie) && validCookiePrefix(uri, cookie)) {
+                if (ports.matchesResponse(uri, cookie) && shouldAccept(uri, cookie) && validCookiePrefix(uri, cookie)) {
                     getCookieStore().add(uri, cookie);
                 }
             }
@@ -178,42 +150,7 @@ public class BrowserLikeCookieManager extends CookieManager {
         }
     }
 
-    private static List<String> splitCookieHeaders(String header) {
-        var result = new ArrayList<String>();
-        boolean quoted = false;
-        int start = 0;
-        for (int i = 0; i < header.length(); i++) {
-            char character = header.charAt(i);
-            if (character == '"') {
-                quoted = !quoted;
-            } else if (character == ',' && !quoted) {
-                result.add(header.substring(start, i));
-                start = i + 1;
-            }
-        }
-        result.add(header.substring(start));
-        return result;
-    }
-
-    private static void applyMaxAge(HttpCookie cookie, String header) {
-        var attributes = new StringTokenizer(header, ";");
-        attributes.nextToken();
-        while (attributes.hasMoreTokens()) {
-            String attribute = attributes.nextToken();
-            int equals = attribute.indexOf('=');
-            if (equals >= 0 && "Max-Age".equalsIgnoreCase(attribute.substring(0, equals).trim())) {
-                String value = attribute.substring(equals + 1).trim();
-                if (value.length() > 2 && ((value.startsWith("\"") && value.endsWith("\""))
-                        || (value.startsWith("'") && value.endsWith("'")))) {
-                    value = value.substring(1, value.length() - 1);
-                }
-                // HttpCookie treats -1 as a session cookie and can let Expires take precedence.
-                cookie.setMaxAge(Math.max(0, Long.parseLong(value)));
-            }
-        }
-    }
-
-    private static boolean validCookiePrefix(URI uri, HttpCookie cookie) {
+    private boolean validCookiePrefix(URI uri, HttpCookie cookie) {
         String name = cookie.getName();
         boolean securePrefix = name.regionMatches(true, 0, "__Secure-", 0, "__Secure-".length());
         boolean hostPrefix = name.regionMatches(true, 0, "__Host-", 0, "__Host-".length());
@@ -224,44 +161,10 @@ public class BrowserLikeCookieManager extends CookieManager {
                 && (!hostPrefix || (cookie.getDomain() == null && "/".equals(cookie.getPath())));
     }
 
-    private static void setDefaultPath(URI uri, HttpCookie cookie) {
+    private void setDefaultPath(URI uri, HttpCookie cookie) {
         if (cookie.getPath() == null || !cookie.getPath().startsWith("/")) {
-            cookie.setPath(CookiePaths.defaultPath(uri));
+            cookie.setPath(paths.defaultPath(uri));
         }
-    }
-
-    private static boolean portMatches(URI uri, HttpCookie cookie) {
-        String ports = cookie.getPortlist();
-        if (ports == null) {
-            return true;
-        }
-        int port = requestPort(uri);
-        if (ports.isEmpty()) {
-            cookie.setPortlist(Integer.toString(port));
-            return true;
-        }
-        return containsPort(ports, port);
-    }
-
-    private static int requestPort(URI uri) {
-        int port = uri.getPort();
-        return port != -1 ? port : ("https".equalsIgnoreCase(uri.getScheme()) ? 443 : 80);
-    }
-
-    private static boolean containsPort(String ports, int port) {
-        for (String value : ports.split(",")) {
-            if (value.isEmpty()) {
-                return false;
-            }
-            try {
-                if (Integer.parseInt(value) == port) {
-                    return true;
-                }
-            } catch (NumberFormatException ignored) {
-                // Ignore invalid ports, as the JDK cookie manager does.
-            }
-        }
-        return false;
     }
 
     private boolean shouldAccept(URI uri, HttpCookie cookie) {
