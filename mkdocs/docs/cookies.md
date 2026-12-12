@@ -151,8 +151,8 @@ cookie from being shared with `bank.co.uk`. Keep Guava up to date to receive pub
 suffix updates (`isPublicSuffix()` uses Guava's public suffix data, including private
 suffixes).
 
-The matcher is also consulted for exact-host domains, including the default domain
-supplied to the policy when a cookie omits the `Domain` attribute.
+When the public suffix is the exact request host, the cookie is accepted as host-only,
+whether it omits `Domain` or explicitly names that host.
 
 ## Custom stores
 

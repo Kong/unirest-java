@@ -61,6 +61,7 @@ class BrowserLikeCookiePolicyTest {
 
         addCookie("http://co.uk/", List.of("session=attacker; Domain=co.uk"));
 
+        assertThat(cookiesSentTo("http://co.uk/")).containsExactly("session=attacker");
         assertThat(cookiesSentTo("http://bank.co.uk/")).isEmpty();
     }
 

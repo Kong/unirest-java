@@ -38,6 +38,7 @@ import java.net.URI;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static kong.unirest.cookies.Bakery.*;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -57,6 +58,46 @@ class BrowserLikeCookieManagerTest {
         plantCrossDomainCookie(manager);
 
         assertThat(cookiesSentTo(manager, "http://bank.example/")).isEmpty();
+    }
+
+    @Test
+    void acceptsHostOnlyCookieSetByAPublicSuffix() throws Exception {
+        manager = new BrowserLikeCookieManager("co.uk"::equals);
+        setCookies(manager, "https://co.uk/", "session=abc");
+
+        assertThat(cookiesSentTo(manager, "https://bank.co.uk/")).isEmpty();
+        assertThat(cookiesSentTo(manager, "https://co.uk/")).containsExactly("session=abc");
+    }
+
+    @Test
+    void rejectsPublicSuffixDomainSetByASubdomain() throws Exception {
+        manager = new BrowserLikeCookieManager("co.uk"::equals);
+        setCookies(manager, "https://bank.co.uk/", "session=abc; Domain=co.uk");
+
+        assertThat(cookiesSentTo(manager, "https://co.uk/")).isEmpty();
+        assertThat(cookiesSentTo(manager, "https://bank.co.uk/")).isEmpty();
+    }
+
+    @Test
+    void publicSuffixDomainFromExactHostBecomesHostOnly() throws Exception {
+        manager = new BrowserLikeCookieManager("co.uk"::equals);
+        manager.put(URI.create("https://co.uk/"), Map.of("Set-Cookie", List.of(
+                "plain=one; Domain=co.uk", "dotted=two; Domain=.co.uk")));
+
+        assertThat(cookiesSentTo(manager, "https://co.uk/")).containsExactlyInAnyOrder("plain=one", "dotted=two");
+        assertThat(cookiesSentTo(manager, "https://bank.co.uk/")).isEmpty();
+    }
+
+    @Test
+    void publicSuffixCookiesArePassedToCustomStoreAsHostOnly() throws Exception {
+        var store = mock(CookieStore.class);
+        manager = new BrowserLikeCookieManager(store, new BrowserLikeCookiePolicy("co.uk"::equals));
+        var uri = URI.create("https://co.uk/");
+        manager.put(uri, Map.of("Set-Cookie", List.of("host=one", "explicit=two; Domain=co.uk")));
+
+        var cookies = ArgumentCaptor.forClass(HttpCookie.class);
+        verify(store, times(2)).add(eq(uri), cookies.capture());
+        assertThat(cookies.getAllValues()).extracting(HttpCookie::getDomain).containsExactly(null, null);
     }
 
     @ParameterizedTest
@@ -546,6 +587,20 @@ class BrowserLikeCookieManagerTest {
 
         assertThat(cookiesSentTo(manager, "http://bank.example/")).containsExactly("session=abc");
         assertThat(cookiesSentTo(manager, "http://www.bank.example/")).isEmpty();
+    }
+
+    @Test
+    void customPoliciesStillReceiveTheDefaultDomain() throws Exception {
+        var domain = new AtomicReference<String>();
+        manager.setCookiePolicy((uri, cookie) -> {
+            domain.set(cookie.getDomain());
+            return true;
+        });
+        setCookies(manager, "https://bank.example/", "session=abc");
+
+        assertThat(domain).hasValue("bank.example");
+        assertThat(cookiesSentTo(manager, "https://bank.example/")).containsExactly("session=abc");
+        assertThat(cookiesSentTo(manager, "https://www.bank.example/")).isEmpty();
     }
 
     @Test
