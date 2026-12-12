@@ -254,6 +254,96 @@ class BrowserLikeCookieManagerTest {
     }
 
     @Test
+    void cookieNamesAreCaseSensitive() throws Exception {
+        setCookies(manager, "https://bank.example/", "SID=upper; Path=/");
+        setCookies(manager, "https://bank.example/", "sid=lower; Path=/");
+
+        assertThat(cookiesSentTo(manager, "https://bank.example/"))
+                .containsExactlyInAnyOrder("SID=upper", "sid=lower");
+    }
+
+    @Test
+    void differentlyCasedPersistentCookiesHaveOnlyOneVersionMarker() throws Exception {
+        setCookies(manager, "https://bank.example/", "SID=upper; Path=/; Max-Age=60");
+        setCookies(manager, "https://bank.example/", "sid=lower; Path=/; Max-Age=60");
+
+        assertThat(cookiesSentTo(manager, "https://bank.example/"))
+                .filteredOn("$Version=\"1\""::equals)
+                .hasSize(1);
+    }
+
+    @Test
+    void differentlyCasedCookiesDoNotAddVersionMarkerAfterSessionCookie() throws Exception {
+        setCookies(manager, "https://bank.example/", "SID=upper; Path=/");
+        setCookies(manager, "https://bank.example/", "sid=lower; Path=/; Max-Age=60");
+
+        assertThat(cookiesSentTo(manager, "https://bank.example/")).doesNotContain("$Version=\"1\"");
+    }
+
+    @Test
+    void leadingDotDoesNotChangeCookieIdentity() throws Exception {
+        setCookies(manager, "https://bank.example/", "session=first; Domain=bank.example; Path=/");
+        setCookies(manager, "https://bank.example/", "session=second; Domain=.bank.example; Path=/");
+
+        assertThat(cookiesSentTo(manager, "https://bank.example/")).containsExactly("session=second");
+    }
+
+    @Test
+    void dottedDomainDeletesCookieStoredWithoutLeadingDot() throws Exception {
+        setCookies(manager, "https://bank.example/", "session=abc; Domain=bank.example; Path=/");
+        assertThat(cookiesSentTo(manager, "https://bank.example/")).containsExactly("session=abc");
+
+        setCookies(manager, "https://bank.example/", "session=; Domain=.bank.example; Path=/; Max-Age=0");
+
+        assertThat(manager.getCookieStore().getCookies()).isEmpty();
+    }
+
+    @Test
+    void domainWithoutLeadingDotDeletesCookieStoredWithLeadingDot() throws Exception {
+        setCookies(manager, "https://bank.example/", "session=abc; Domain=.bank.example; Path=/");
+        assertThat(cookiesSentTo(manager, "https://bank.example/")).containsExactly("session=abc");
+
+        setCookies(manager, "https://bank.example/", "session=; Domain=bank.example; Path=/; Max-Age=0");
+
+        assertThat(manager.getCookieStore().getCookies()).isEmpty();
+    }
+
+    @Test
+    void removingACookiePreservesDifferentlyCasedNames() throws Exception {
+        setCookies(manager, "https://bank.example/", "SID=upper; Domain=bank.example; Path=/");
+        setCookies(manager, "https://bank.example/", "sid=lower; Domain=bank.example; Path=/");
+        var cookie = new HttpCookie("SID", "");
+        cookie.setDomain(".bank.example");
+        cookie.setPath("/");
+
+        assertThat(manager.getCookieStore().remove(URI.create("https://bank.example/"), cookie)).isTrue();
+        assertThat(cookie.getDomain()).isEqualTo(".bank.example");
+        assertThat(cookiesSentTo(manager, "https://bank.example/")).containsExactly("sid=lower");
+    }
+
+    @Test
+    void secureCookieDoesNotBlockDifferentlyCasedName() throws Exception {
+        setCookies(manager, "https://bank.example/", "SID=secure; Secure");
+        setCookies(manager, "http://bank.example/", "sid=insecure");
+
+        assertThat(cookiesSentTo(manager, "https://bank.example/"))
+                .containsExactlyInAnyOrder("SID=secure", "sid=insecure");
+    }
+
+    @Test
+    void storeReportsUniqueUrisAndClearsAllCookieNames() throws Exception {
+        setCookies(manager, "https://bank.example/", "SID=upper");
+        setCookies(manager, "https://bank.example/", "sid=lower");
+        var store = manager.getCookieStore();
+
+        assertThat(store.getURIs()).hasSize(1);
+        assertThat(store.removeAll()).isTrue();
+        assertThat(store.getCookies()).isEmpty();
+        assertThat(store.getURIs()).isEmpty();
+        assertThat(store.removeAll()).isFalse();
+    }
+
+    @Test
     void rejectedCookiesDoNotChangeTheScopeOfOtherCookies() throws Exception {
         var calls = new AtomicInteger();
         manager.setCookiePolicy((uri, cookie) -> calls.incrementAndGet() > 1);

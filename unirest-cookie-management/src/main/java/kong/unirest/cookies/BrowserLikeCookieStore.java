@@ -29,15 +29,17 @@ import java.net.CookieManager;
 import java.net.CookieStore;
 import java.net.HttpCookie;
 import java.net.URI;
+import java.util.Collections;
 import java.util.IdentityHashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
- * Wraps the JDK's default {@link CookieStore}, which compares a cookie's domain to the request
- * host as a plain string suffix, so a cookie from example.com also matches notexample.com.
+ * Wraps JDK {@link CookieStore} instances, separating cookies by their case-sensitive names
+ * and filtering domain matches that do not start on a label boundary.
  * <p>
  * Cookies added with no domain are host-only. This store also drops matches that do not
  * start on a dot and ignores cookies from a non-https response that are Secure or would
@@ -46,7 +48,7 @@ import java.util.stream.Collectors;
  */
 public class BrowserLikeCookieStore implements CookieStore {
 
-    private final CookieStore store = new CookieManager().getCookieStore();
+    private final Map<String, CookieStore> stores = new LinkedHashMap<>();
     private final Map<HttpCookie, String> hostOnlyCookies = new IdentityHashMap<>();
 
     @Override
@@ -55,12 +57,14 @@ public class BrowserLikeCookieStore implements CookieStore {
         boolean hostOnly = cookie.getDomain() == null && host != null;
         if (hostOnly) {
             cookie.setDomain(host.contains(".") ? host : host + ".local");
+        } else if (cookie.getDomain() != null) {
+            cookie.setDomain(withoutLeadingDot(cookie.getDomain()));
         }
         if (uri != null && !"https".equalsIgnoreCase(uri.getScheme())
                 && (cookie.getSecure() || replacesASecureCookie(cookie))) {
             return;
         }
-        store.add(uri, cookie);
+        stores.computeIfAbsent(cookie.getName(), name -> new CookieManager().getCookieStore()).add(uri, cookie);
         if (hostOnly) {
             hostOnlyCookies.put(cookie, host);
         }
@@ -70,7 +74,8 @@ public class BrowserLikeCookieStore implements CookieStore {
     @Override
     public synchronized List<HttpCookie> get(URI uri) {
         removeStaleHostOnlyCookies();
-        return store.get(uri).stream()
+        return stores.values().stream()
+                .flatMap(store -> store.get(uri).stream())
                 .filter(cookie -> !hostOnlyCookies.containsKey(cookie)
                         || (uri.getHost() != null && uri.getHost().equalsIgnoreCase(hostOnlyCookies.get(cookie))))
                 .filter(cookie -> !matchesPartOfALabel(cookie.getDomain(), uri.getHost()))
@@ -78,39 +83,59 @@ public class BrowserLikeCookieStore implements CookieStore {
     }
 
     @Override
-    public List<HttpCookie> getCookies() {
-        return store.getCookies();
+    public synchronized List<HttpCookie> getCookies() {
+        removeStaleHostOnlyCookies();
+        return Collections.unmodifiableList(stores.values().stream()
+                .flatMap(store -> store.getCookies().stream())
+                .collect(Collectors.toList()));
     }
 
     @Override
-    public List<URI> getURIs() {
-        return store.getURIs();
+    public synchronized List<URI> getURIs() {
+        removeStaleHostOnlyCookies();
+        return Collections.unmodifiableList(stores.values().stream()
+                .flatMap(store -> store.getURIs().stream())
+                .distinct()
+                .collect(Collectors.toList()));
     }
 
     @Override
     public synchronized boolean remove(URI uri, HttpCookie cookie) {
-        boolean removed = store.remove(uri, cookie);
+        CookieStore store = stores.get(cookie.getName());
+        if (store == null) {
+            return false;
+        }
+        HttpCookie normalized = (HttpCookie) cookie.clone();
+        if (normalized.getDomain() != null) {
+            normalized.setDomain(withoutLeadingDot(normalized.getDomain()));
+        }
+        boolean removed = store.remove(uri, normalized);
         removeStaleHostOnlyCookies();
         return removed;
     }
 
     @Override
     public synchronized boolean removeAll() {
-        boolean removed = store.removeAll();
+        boolean removed = false;
+        for (CookieStore store : stores.values()) {
+            removed = store.removeAll() || removed;
+        }
+        stores.clear();
         hostOnlyCookies.clear();
         return removed;
     }
 
     private void removeStaleHostOnlyCookies() {
         Map<HttpCookie, Boolean> current = new IdentityHashMap<>();
-        store.getCookies().forEach(cookie -> current.put(cookie, true));
+        stores.values().forEach(store -> store.getCookies().forEach(cookie -> current.put(cookie, true)));
         hostOnlyCookies.keySet().removeIf(cookie -> !current.containsKey(cookie));
+        stores.values().removeIf(store -> store.getCookies().isEmpty());
     }
 
     private boolean replacesASecureCookie(HttpCookie cookie) {
-        return store.getCookies().stream()
+        CookieStore store = stores.get(cookie.getName());
+        return store != null && store.getCookies().stream()
                 .anyMatch(c -> c.getSecure()
-                        && c.getName().equalsIgnoreCase(cookie.getName())
                         && domainsOverlap(c.getDomain(), cookie.getDomain())
                         && pathMatches(cookie.getPath(), c.getPath()));
     }

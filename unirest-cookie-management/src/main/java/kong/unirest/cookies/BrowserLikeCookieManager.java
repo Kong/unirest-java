@@ -30,6 +30,9 @@ import java.net.CookiePolicy;
 import java.net.CookieStore;
 import java.net.HttpCookie;
 import java.net.URI;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -96,6 +99,28 @@ public class BrowserLikeCookieManager extends CookieManager {
             acceptancePolicy = policy;
             super.setCookiePolicy(policy);
         }
+    }
+
+    @Override
+    public Map<String, List<String>> get(URI uri, Map<String, List<String>> requestHeaders) throws IOException {
+        var headers = super.get(uri, requestHeaders);
+        var cookies = headers.get("Cookie");
+        if (cookies == null || cookies.size() < 2) {
+            return headers;
+        }
+        var filtered = new ArrayList<String>();
+        for (String cookie : cookies) {
+            // HttpCookie.equals ignores name case, so CookieManager can repeat this marker.
+            if (filtered.isEmpty() || !"$Version=\"1\"".equals(cookie)) {
+                filtered.add(cookie);
+            }
+        }
+        if (filtered.size() == cookies.size()) {
+            return headers;
+        }
+        var result = new LinkedHashMap<>(headers);
+        result.put("Cookie", Collections.unmodifiableList(filtered));
+        return Collections.unmodifiableMap(result);
     }
 
     /**
