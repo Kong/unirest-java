@@ -92,16 +92,30 @@ class CookieRequestHeadersTest {
     }
 
     @Test
-    void versionedCookiesHaveASingleLeadingVersionMarker() {
+    void versionedCookiesAreSentWithoutLegacyMetadata() {
         var uri = URI.create("https://example.com/foo");
         var upper = cookie("SID", "/");
         upper.setVersion(1);
+        upper.setDomain("example.com");
         var lower = cookie("sid", "/");
         lower.setVersion(1);
+        lower.setDomain("example.com");
         when(store.get(uri)).thenReturn(List.of(upper, lower));
 
         assertThat(headers.create(uri, store).get("Cookie"))
-                .containsExactly("$Version=\"1\"", "SID=\"value\";$Path=\"/\"", "sid=\"value\";$Path=\"/\"");
+                .containsExactly("SID=value", "sid=value");
+    }
+
+    @Test
+    void valuesContainingEqualsOrEmptyValuesArePreserved() {
+        var uri = URI.create("https://example.com/foo");
+        var token = new HttpCookie("token", "a=b");
+        token.setPath("/");
+        var empty = new HttpCookie("empty", "");
+        empty.setPath("/");
+        when(store.get(uri)).thenReturn(List.of(token, empty));
+
+        assertThat(headers.create(uri, store).get("Cookie")).containsExactly("token=a=b", "empty=");
     }
 
     private HttpCookie cookie(String name, String path) {

@@ -217,6 +217,13 @@ class BrowserLikeCookieManagerTest {
     }
 
     @Test
+    void maxAgeCookieIsSentWithoutLegacyVersionMetadata() throws Exception {
+        setCookies(manager, "https://bank.example/", "s=1; Max-Age=60; Path=/");
+
+        assertThat(cookiesSentTo(manager, "https://bank.example/")).containsExactly("s=1");
+    }
+
+    @Test
     void positiveMaxAgeOverridesEarlierExpiredExpires() throws Exception {
         setCookies(manager, "https://bank.example/",
                 "session=abc; Expires=Wed, 09 Jun 2021 10:18:14 GMT; Max-Age=3600");
@@ -436,10 +443,10 @@ class BrowserLikeCookieManagerTest {
         setCookies(manager, "http://bank.example/", "session=abc; Max-Age=60");
 
         assertThat(cookiesSentTo(manager, "http://bank.example/"))
-                .anyMatch(value -> value.startsWith("session=\"abc\";"));
+                .containsExactly("session=abc");
 
         assertThat(cookiesSentTo(manager, "http://BANK.example/"))
-                .anyMatch(value -> value.startsWith("session=\"abc\";"));
+                .containsExactly("session=abc");
 
         assertThat(cookiesSentTo(manager, "http://www.bank.example/"))
                 .isEmpty();
@@ -468,21 +475,21 @@ class BrowserLikeCookieManagerTest {
     }
 
     @Test
-    void differentlyCasedPersistentCookiesHaveOnlyOneVersionMarker() throws Exception {
+    void differentlyCasedPersistentCookiesHaveNoVersionMetadata() throws Exception {
         setCookies(manager, "https://bank.example/", "SID=upper; Path=/; Max-Age=60");
         setCookies(manager, "https://bank.example/", "sid=lower; Path=/; Max-Age=60");
 
         assertThat(cookiesSentTo(manager, "https://bank.example/"))
-                .filteredOn("$Version=\"1\""::equals)
-                .hasSize(1);
+                .containsExactlyInAnyOrder("SID=upper", "sid=lower");
     }
 
     @Test
-    void differentlyCasedCookiesDoNotAddVersionMarkerAfterSessionCookie() throws Exception {
+    void sessionAndPersistentCookiesHaveNoVersionMetadata() throws Exception {
         setCookies(manager, "https://bank.example/", "SID=upper; Path=/");
         setCookies(manager, "https://bank.example/", "sid=lower; Path=/; Max-Age=60");
 
-        assertThat(cookiesSentTo(manager, "https://bank.example/")).doesNotContain("$Version=\"1\"");
+        assertThat(cookiesSentTo(manager, "https://bank.example/"))
+                .containsExactlyInAnyOrder("SID=upper", "sid=lower");
     }
 
     @Test
