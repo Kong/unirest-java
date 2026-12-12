@@ -26,21 +26,19 @@ package kong.unirest.cookies;
 
 import java.net.URI;
 
-final class CookiePaths {
-    private CookiePaths() { }
-
-    static String requestPath(URI uri) {
+class CookiePaths {
+    String requestPath(URI uri) {
         String path = uri.getRawPath();
         return path == null || path.isEmpty() || !path.startsWith("/") ? "/" : path;
     }
 
-    static String defaultPath(URI uri) {
+    String defaultPath(URI uri) {
         String path = requestPath(uri);
         int lastSlash = path.lastIndexOf('/');
         return lastSlash <= 0 ? "/" : path.substring(0, lastSlash);
     }
 
-    static boolean matches(String requestPath, String cookiePath) {
+    boolean matches(String requestPath, String cookiePath) {
         if (requestPath == null || cookiePath == null) {
             return false;
         }

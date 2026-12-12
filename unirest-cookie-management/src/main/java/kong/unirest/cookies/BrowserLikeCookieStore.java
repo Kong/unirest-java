@@ -48,6 +48,7 @@ import java.util.stream.Collectors;
  */
 public class BrowserLikeCookieStore implements CookieStore {
 
+    private final CookiePaths paths = new CookiePaths();
     private final Map<String, CookieStore> stores = new LinkedHashMap<>();
     private final Map<HttpCookie, String> hostOnlyCookies = new IdentityHashMap<>();
 
@@ -153,8 +154,8 @@ public class BrowserLikeCookieStore implements CookieStore {
         return domain.startsWith(".") ? domain.substring(1) : domain;
     }
 
-    private static boolean pathMatches(String path, String cookiePath) {
-        return path == null || cookiePath == null || CookiePaths.matches(path, cookiePath);
+    private boolean pathMatches(String path, String cookiePath) {
+        return path == null || cookiePath == null || paths.matches(path, cookiePath);
     }
 
     private static boolean matchesPartOfALabel(String domain, String host) {
