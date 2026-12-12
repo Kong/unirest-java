@@ -111,6 +111,9 @@ Cookies are sent only to matching paths. For example, `Path=/foo` matches `/foo`
 and `/foo/bar`, but not `/foobar`. If `Path` is missing or invalid, it defaults to
 the parent path of the response URL: `/foo/bar` defaults to `/foo`.
 
+`Max-Age` takes precedence over `Expires` regardless of their order. A zero or
+negative `Max-Age` expires the cookie immediately.
+
 The manager enforces the `__Secure-` and `__Host-` cookie prefixes, ignoring case. Both
 require an HTTPS response and the `Secure` attribute. `__Host-` cookies must also omit
 `Domain` and explicitly set `Path=/`.
