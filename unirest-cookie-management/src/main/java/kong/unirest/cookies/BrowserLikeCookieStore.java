@@ -154,11 +154,7 @@ public class BrowserLikeCookieStore implements CookieStore {
     }
 
     private static boolean pathMatches(String path, String cookiePath) {
-        if (path == null || cookiePath == null) {
-            return true;
-        }
-        return path.equals(cookiePath)
-                || (path.startsWith(cookiePath) && (cookiePath.endsWith("/") || path.charAt(cookiePath.length()) == '/'));
+        return path == null || cookiePath == null || CookiePaths.matches(path, cookiePath);
     }
 
     private static boolean matchesPartOfALabel(String domain, String host) {

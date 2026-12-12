@@ -32,7 +32,7 @@ import java.net.HttpCookie;
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.LinkedHashMap;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -103,24 +103,34 @@ public class BrowserLikeCookieManager extends CookieManager {
 
     @Override
     public Map<String, List<String>> get(URI uri, Map<String, List<String>> requestHeaders) throws IOException {
-        var headers = super.get(uri, requestHeaders);
-        var cookies = headers.get("Cookie");
-        if (cookies == null || cookies.size() < 2) {
-            return headers;
+        if (uri == null || requestHeaders == null) {
+            throw new IllegalArgumentException("Argument is null");
         }
-        var filtered = new ArrayList<String>();
-        for (String cookie : cookies) {
-            // HttpCookie.equals ignores name case, so CookieManager can repeat this marker.
-            if (filtered.isEmpty() || !"$Version=\"1\"".equals(cookie)) {
-                filtered.add(cookie);
+        var matches = new ArrayList<HttpCookie>();
+        String path = CookiePaths.requestPath(uri);
+        for (HttpCookie cookie : getCookieStore().get(uri)) {
+            if (matchesRequest(uri, path, cookie)) {
+                matches.add(cookie);
             }
         }
-        if (filtered.size() == cookies.size()) {
-            return headers;
+        matches.sort(Comparator.comparingInt((HttpCookie cookie) -> cookie.getPath().length()).reversed());
+        var headers = new ArrayList<String>();
+        if (!matches.isEmpty() && matches.get(0).getVersion() > 0) {
+            headers.add("$Version=\"1\"");
         }
-        var result = new LinkedHashMap<>(headers);
-        result.put("Cookie", Collections.unmodifiableList(filtered));
-        return Collections.unmodifiableMap(result);
+        for (HttpCookie cookie : matches) {
+            headers.add(cookie.toString());
+        }
+        return Map.of("Cookie", Collections.unmodifiableList(headers));
+    }
+
+    private static boolean matchesRequest(URI uri, String path, HttpCookie cookie) {
+        String scheme = uri.getScheme();
+        return CookiePaths.matches(path, cookie.getPath())
+                && (!cookie.getSecure() || "https".equalsIgnoreCase(scheme))
+                && (!cookie.isHttpOnly() || "http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme))
+                && (cookie.getPortlist() == null || cookie.getPortlist().isEmpty()
+                    || containsPort(cookie.getPortlist(), requestPort(uri)));
     }
 
     /**
@@ -175,13 +185,8 @@ public class BrowserLikeCookieManager extends CookieManager {
     }
 
     private static void setDefaultPath(URI uri, HttpCookie cookie) {
-        if (cookie.getPath() == null) {
-            String path = uri.getPath();
-            if (!path.endsWith("/")) {
-                int lastSlash = path.lastIndexOf('/');
-                path = lastSlash > 0 ? path.substring(0, lastSlash + 1) : "/";
-            }
-            cookie.setPath(path);
+        if (cookie.getPath() == null || !cookie.getPath().startsWith("/")) {
+            cookie.setPath(CookiePaths.defaultPath(uri));
         }
     }
 
@@ -190,14 +195,20 @@ public class BrowserLikeCookieManager extends CookieManager {
         if (ports == null) {
             return true;
         }
-        int port = uri.getPort();
-        if (port == -1) {
-            port = "https".equals(uri.getScheme()) ? 443 : 80;
-        }
+        int port = requestPort(uri);
         if (ports.isEmpty()) {
             cookie.setPortlist(Integer.toString(port));
             return true;
         }
+        return containsPort(ports, port);
+    }
+
+    private static int requestPort(URI uri) {
+        int port = uri.getPort();
+        return port != -1 ? port : ("https".equalsIgnoreCase(uri.getScheme()) ? 443 : 80);
+    }
+
+    private static boolean containsPort(String ports, int port) {
         for (String value : ports.split(",")) {
             if (value.isEmpty()) {
                 return false;
