@@ -25,54 +25,38 @@
 
 package kong.unirest.cookies;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.ArgumentCaptor;
 
-import java.io.IOException;
-import java.net.*;
+import java.net.CookiePolicy;
+import java.net.CookieStore;
+import java.net.HttpCookie;
+import java.net.URI;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 
+import static kong.unirest.cookies.Bakery.*;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.*;
 
 class BrowserLikeCookieManagerTest {
+    BrowserLikeCookieManager manager;
 
-    @Test
-    void canAcceptsAllCookies() throws Exception {
-        var cookies = new CookieManager(null, CookiePolicy.ACCEPT_ALL);
-
-        plantCrossDomainCookie(cookies);
-
-        assertThat(cookiesSentTo(cookies, "http://bank.example/")).containsExactly("session=attacker");
+    @BeforeEach
+    void setup(){
+        manager = new BrowserLikeCookieManager();
     }
 
     @Test
     void usesTheConfiguredCookiePolicy() throws Exception {
-        var cookies = new BrowserLikeCookieManager();
+        plantCrossDomainCookie(manager);
 
-        plantCrossDomainCookie(cookies);
-
-        assertThat(cookiesSentTo(cookies, "http://bank.example/")).isEmpty();
-    }
-
-    @Test
-    void theDefaultPolicyOnlyAcceptsCookiesFromTheHostTheRequestWentTo() throws Exception {
-        var cookies = new CookieManager();
-
-        setCookies(cookies, "http://www.bank.example/", "session=abc; Domain=bank.example");
-
-        assertThat(cookiesSentTo(cookies, "http://bank.example/")).isEmpty();
-        assertThat(cookiesSentTo(cookies, "http://www.bank.example/")).isEmpty();
-    }
-
-    @Test
-    void acceptNoneCookies() throws Exception {
-        var cookies = new CookieManager(null, CookiePolicy.ACCEPT_NONE);
-
-        setCookies(cookies, "http://bank.example/", "session=abc");
-
-        assertThat(cookiesSentTo(cookies, "http://bank.example/")).isEmpty();
+        assertThat(cookiesSentTo(manager, "http://bank.example/")).isEmpty();
     }
 
     @ParameterizedTest
@@ -83,20 +67,16 @@ class BrowserLikeCookieManagerTest {
                 "session=abc; Domain=bank.example; Max-Age=60"
     })
     void cookiesAreNotSentToAHostThatOnlySharesASuffix(String cookie) throws Exception {
-        var cookies = new BrowserLikeCookieManager();
+        setCookies(manager, "http://bank.example/", cookie);
 
-        setCookies(cookies, "http://bank.example/", cookie);
-
-        assertThat(cookiesSentTo(cookies, "http://notbank.example/")).as(cookie).isEmpty();
+        assertThat(cookiesSentTo(manager, "http://notbank.example/")).as(cookie).isEmpty();
     }
 
     @Test
     void cookiesFromAnIpAreNotSentToAnotherIpThatEndsTheSame() throws Exception {
-        var cookies = new BrowserLikeCookieManager();
+        setCookies(manager, "http://10.0.0.1/", "session=abc");
 
-        setCookies(cookies, "http://10.0.0.1/", "session=abc");
-
-        assertThat(cookiesSentTo(cookies, "http://110.0.0.1/")).isEmpty();
+        assertThat(cookiesSentTo(manager, "http://110.0.0.1/")).isEmpty();
     }
 
     @ParameterizedTest
@@ -104,26 +84,18 @@ class BrowserLikeCookieManagerTest {
             "session=abc; Domain=bank.example",
             "session=abc; Domain=.bank.example"})
     void cookiesAreStillSentToTheirDomainAndSubdomains(String cookie) throws Exception {
-        var cookies = new BrowserLikeCookieManager();
+        setCookies(manager, "http://bank.example/", cookie);
 
-        setCookies(cookies, "http://bank.example/", cookie);
-
-        assertThat(cookiesSentTo(cookies, "http://bank.example/")).as(cookie).containsExactly("session=abc");
-        assertThat(cookiesSentTo(cookies, "http://BANK.example/")).as(cookie).containsExactly("session=abc");
-        assertThat(cookiesSentTo(cookies, "http://www.bank.example/")).as(cookie).containsExactly("session=abc");
+        assertThat(cookiesSentTo(manager, "http://bank.example/")).as(cookie).containsExactly("session=abc");
+        assertThat(cookiesSentTo(manager, "http://BANK.example/")).as(cookie).containsExactly("session=abc");
+        assertThat(cookiesSentTo(manager, "http://www.bank.example/")).as(cookie).containsExactly("session=abc");
     }
 
     @Test
     void secureCookiesAreNotAcceptedFromAnInsecureResponse() throws Exception {
-        var cookies = new BrowserLikeCookieManager();
+        setCookies(manager, "http://bank.example/", "session=attacker; Secure");
 
-        setCookies(cookies, "http://bank.example/", "session=attacker; Secure");
-
-        assertThat(cookiesSentTo(cookies, "https://bank.example/")).isEmpty();
-    }
-
-    private static void setCookies(CookieHandler cookies, String url, String e1) throws IOException, URISyntaxException {
-        cookies.put(new URI(url), Map.of("Set-Cookie", List.of(e1)));
+        assertThat(cookiesSentTo(manager, "https://bank.example/")).isEmpty();
     }
 
     @ParameterizedTest
@@ -134,31 +106,133 @@ class BrowserLikeCookieManagerTest {
                 "session=attacker; Domain=www.bank.example"
     })
     void anInsecureResponseCannotReplaceASecureCookie(String cookie) throws Exception {
-        var cookies = new BrowserLikeCookieManager();
+        setCookies(manager, "https://www.bank.example/", "session=abc; Domain=bank.example; Secure");
+        setCookies(manager, "http://www.bank.example/account", cookie);
 
-        setCookies(cookies, "https://www.bank.example/", "session=abc; Domain=bank.example; Secure");
-        setCookies(cookies, "http://www.bank.example/account", cookie);
-
-        assertThat(cookiesSentTo(cookies, "https://www.bank.example/account")).as(cookie).containsExactly("session=abc");
+        assertThat(cookiesSentTo(manager, "https://www.bank.example/account"))
+                .as(cookie)
+                .containsExactly("session=abc");
     }
 
     @Test
     void secureCookiesStillWorkOverHttps() throws Exception {
-        var cookies = new BrowserLikeCookieManager();
+        setCookies(manager, "https://bank.example/", "session=abc; Secure");
+        setCookies(manager, "http://bank.example/", "lang=en");
+        setCookies(manager, "https://bank.example/", "session=def; Secure");
 
-        setCookies(cookies, "https://bank.example/", "session=abc; Secure");
-        setCookies(cookies, "http://bank.example/", "lang=en");
-        setCookies(cookies, "https://bank.example/", "session=def; Secure");
+        assertThat(cookiesSentTo(manager, "https://bank.example/"))
+                .containsExactlyInAnyOrder("session=def", "lang=en");
 
-        assertThat(cookiesSentTo(cookies, "https://bank.example/")).containsExactlyInAnyOrder("session=def", "lang=en");
-        assertThat(cookiesSentTo(cookies, "http://bank.example/")).containsExactly("lang=en");
+        assertThat(cookiesSentTo(manager, "http://bank.example/"))
+                .containsExactly("lang=en");
     }
 
-    private void plantCrossDomainCookie(CookieHandler cookies) throws Exception {
-        setCookies(cookies, "http://evil.example/", "session=attacker; Domain=bank.example");
+    @Test
+    void hostOnlyCookiesAreNotSentToSubdomains() throws Exception {
+        setCookies(manager, "http://bank.example/", "session=abc");
+
+        assertThat(cookiesSentTo(manager, "http://bank.example/"))
+                .containsExactly("session=abc");
+
+        assertThat(cookiesSentTo(manager, "http://BANK.example/"))
+                .containsExactly("session=abc");
+
+        assertThat(cookiesSentTo(manager, "http://www.bank.example/"))
+                .isEmpty();
     }
 
-    private List<String> cookiesSentTo(CookieHandler cookies, String uri) throws Exception {
-        return cookies.get(new URI(uri), Map.of()).get("Cookie");
+    @Test
+    void persistentHostOnlyCookiesAreNotSentToSubdomains() throws Exception {
+        setCookies(manager, "http://bank.example/", "session=abc; Max-Age=60");
+
+        assertThat(cookiesSentTo(manager, "http://bank.example/"))
+                .anyMatch(value -> value.startsWith("session=\"abc\";"));
+
+        assertThat(cookiesSentTo(manager, "http://BANK.example/"))
+                .anyMatch(value -> value.startsWith("session=\"abc\";"));
+
+        assertThat(cookiesSentTo(manager, "http://www.bank.example/"))
+                .isEmpty();
+    }
+
+    @Test
+    void replacementUpdatesHostOnlyScope() throws Exception {
+        setCookies(manager, "http://bank.example/", "session=host");
+        setCookies(manager, "http://bank.example/", "session=domain; Domain=bank.example");
+
+        assertThat(cookiesSentTo(manager, "http://www.bank.example/")).containsExactly("session=domain");
+
+        setCookies(manager, "http://bank.example/", "session=host-again");
+
+        assertThat(cookiesSentTo(manager, "http://bank.example/")).containsExactly("session=host-again");
+        assertThat(cookiesSentTo(manager, "http://www.bank.example/")).isEmpty();
+    }
+
+    @Test
+    void rejectedCookiesDoNotChangeTheScopeOfOtherCookies() throws Exception {
+        var calls = new AtomicInteger();
+        manager.setCookiePolicy((uri, cookie) -> calls.incrementAndGet() > 1);
+        manager.put(URI.create("http://bank.example/"), Map.of("Set-Cookie", List.of(
+                "session=abc", "session=abc; Domain=bank.example")));
+
+        assertThat(cookiesSentTo(manager, "http://www.bank.example/")).containsExactly("session=abc");
+    }
+
+    @Test
+    void distinguishesMultipleCookiesInTheSameResponse() throws Exception {
+        manager.put(URI.create("http://bank.example/"), Map.of("Set-Cookie", List.of(
+                "private=one", "shared=two; Domain=bank.example")));
+
+        assertThat(cookiesSentTo(manager, "http://bank.example/")).containsExactlyInAnyOrder("private=one", "shared=two");
+        assertThat(cookiesSentTo(manager, "http://www.bank.example/")).containsExactly("shared=two");
+    }
+
+    @Test
+    void passesOriginalDomainToAnyCookieStore() throws Exception {
+        CookieStore store = mock(CookieStore.class);
+        manager = new BrowserLikeCookieManager(store, CookiePolicy.ACCEPT_ALL);
+        URI uri = URI.create("http://bank.example/account/page");
+        manager.put(uri, Map.of("Set-Cookie", List.of("private=one", "shared=two; Domain=bank.example")));
+
+        var cookies = ArgumentCaptor.forClass(HttpCookie.class);
+        verify(store, times(2)).add(eq(uri), cookies.capture());
+        assertThat(cookies.getAllValues()).extracting(HttpCookie::getDomain).containsExactly(null, "bank.example");
+        assertThat(cookies.getAllValues()).extracting(HttpCookie::getPath).containsExactly("/account/", "/account/");
+    }
+
+    @Test
+    void originalServerPolicyStillAcceptsHostOnlyCookies() throws Exception {
+        manager = new BrowserLikeCookieManager(new BrowserLikeCookieStore(), CookiePolicy.ACCEPT_ORIGINAL_SERVER);
+        setCookies(manager, "http://bank.example/", "session=abc");
+
+        assertThat(cookiesSentTo(manager, "http://bank.example/")).containsExactly("session=abc");
+        assertThat(cookiesSentTo(manager, "http://www.bank.example/")).isEmpty();
+    }
+
+    @Test
+    void hostOnlyCookiesFromDifferentHostsDoNotReplaceEachOther() throws Exception {
+        setCookies(manager, "http://bank.example/", "session=bank");
+        setCookies(manager, "http://shop.example/", "session=shop");
+
+        assertThat(cookiesSentTo(manager, "http://bank.example/")).containsExactly("session=bank");
+        assertThat(cookiesSentTo(manager, "http://shop.example/")).containsExactly("session=shop");
+    }
+
+    @Test
+    void storesCookiesOnlyForMatchingPorts() throws Exception {
+        var store = mock(CookieStore.class);
+        var uri = URI.create("http://bank.example/");
+
+        manager = new BrowserLikeCookieManager(store, CookiePolicy.ACCEPT_ALL);
+
+        manager.put(uri, Map.of("Set-Cookie2", List.of(
+                "allowed=1; Version=1; Port=\"80,8080\"",
+                "blocked=1; Version=1; Port=\"443\"",
+                "default=1; Version=1; Port")));
+
+        var cookies = ArgumentCaptor.forClass(HttpCookie.class);
+        verify(store, times(2)).add(eq(uri), cookies.capture());
+        assertThat(cookies.getAllValues()).extracting(HttpCookie::getName).containsExactly("allowed", "default");
+        assertThat(cookies.getAllValues().get(1).getPortlist()).isEqualTo("80");
     }
 }

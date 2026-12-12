@@ -24,10 +24,167 @@
  */
 package kong.unirest.cookies;
 
+import java.io.IOException;
 import java.net.CookieManager;
+import java.net.CookiePolicy;
+import java.net.CookieStore;
+import java.net.HttpCookie;
+import java.net.URI;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 
+/**
+ * A {@link CookieManager} that preserves the distinction between host-only cookies and
+ * cookies with an explicit Domain attribute. By default, it uses an in-memory
+ * {@link BrowserLikeCookieStore} and a {@link BrowserLikeCookiePolicy}.
+ * <p>
+ * Cookies without a Domain attribute are passed to the store with a null domain. A custom
+ * store must preserve their host-only scope for the response URI when storing, replacing,
+ * and retrieving them. The default policy does not check public suffixes; supply a
+ * {@link BrowserLikeCookiePolicy} with a public suffix matcher if needed.
+ * </p>
+ */
 public class BrowserLikeCookieManager extends CookieManager {
-    public BrowserLikeCookieManager(){
-        super(new BrowserLikeCookieStore(), new BrowserLikeCookiePolicy());
+    private volatile CookiePolicy acceptancePolicy;
+
+    /**
+     * Creates a manager with a browser-like in-memory store and domain policy.
+     */
+    public BrowserLikeCookieManager() {
+        this(new BrowserLikeCookieStore(), new BrowserLikeCookiePolicy());
+    }
+
+    /**
+     * Creates a manager with a public domain matcher which is also passed to the
+     * BrowserLikeCookiePolicy
+     * @param matcher the public domain matcher
+     */
+    public BrowserLikeCookieManager(PublicSuffixMatcher matcher){
+        this(new BrowserLikeCookieStore(), new BrowserLikeCookiePolicy(matcher));
+    }
+
+    /**
+     * Creates a manager with the given store and policy.
+     *
+     * @param store the cookie store; responsible for enforcing host-only scope
+     * @param policy the policy used to accept or reject response cookies
+     * @throws NullPointerException if either argument is null
+     */
+    public BrowserLikeCookieManager(CookieStore store, CookiePolicy policy) {
+        super(store, policy);
+        Objects.requireNonNull(policy);
+        Objects.requireNonNull(store);
+        setCookiePolicy(policy);
+    }
+
+    /**
+     * Sets the cookie acceptance policy. A null value leaves the current policy unchanged.
+     * For cookies without a Domain attribute, the policy sees the JDK's default domain
+     * derived from the response host.
+     *
+     * @param policy the new policy, or null to leave it unchanged
+     */
+    @Override
+    public void setCookiePolicy(CookiePolicy policy) {
+        if (policy != null) {
+            acceptancePolicy = policy;
+            super.setCookiePolicy(policy);
+        }
+    }
+
+    /**
+     * Parses Set-Cookie and Set-Cookie2 response headers and passes accepted cookies to the
+     * store. Malformed cookie headers are ignored, as are cookies rejected by the policy.
+     *
+     * @param uri the URI that received the response
+     * @param responseHeaders the response headers
+     * @throws IllegalArgumentException if either argument is null
+     * @throws IOException declared by the inherited API; not thrown by this implementation
+     */
+    @Override
+    public void put(URI uri, Map<String, List<String>> responseHeaders) throws IOException {
+        if (uri == null || responseHeaders == null) {
+            throw new IllegalArgumentException("Argument is null");
+        }
+        for (Map.Entry<String, List<String>> header : responseHeaders.entrySet()) {
+            String name = header.getKey();
+            if (name != null && (name.equalsIgnoreCase("Set-Cookie") || name.equalsIgnoreCase("Set-Cookie2"))) {
+                for (String value : header.getValue()) {
+                    storeCookies(uri, value);
+                }
+            }
+        }
+    }
+
+    private void storeCookies(URI uri, String header) {
+        try {
+            for (HttpCookie cookie : HttpCookie.parse(header)) {
+                setDefaultPath(uri, cookie);
+                if (portMatches(uri, cookie) && shouldAccept(uri, cookie)) {
+                    getCookieStore().add(uri, cookie);
+                }
+            }
+        } catch (IllegalArgumentException ignored) {
+            // Ignore malformed cookie headers, as the JDK cookie manager does.
+        }
+    }
+
+    private static void setDefaultPath(URI uri, HttpCookie cookie) {
+        if (cookie.getPath() == null) {
+            String path = uri.getPath();
+            if (!path.endsWith("/")) {
+                int lastSlash = path.lastIndexOf('/');
+                path = lastSlash > 0 ? path.substring(0, lastSlash + 1) : "/";
+            }
+            cookie.setPath(path);
+        }
+    }
+
+    private static boolean portMatches(URI uri, HttpCookie cookie) {
+        String ports = cookie.getPortlist();
+        if (ports == null) {
+            return true;
+        }
+        int port = uri.getPort();
+        if (port == -1) {
+            port = "https".equals(uri.getScheme()) ? 443 : 80;
+        }
+        if (ports.isEmpty()) {
+            cookie.setPortlist(Integer.toString(port));
+            return true;
+        }
+        for (String value : ports.split(",")) {
+            if (value.isEmpty()) {
+                return false;
+            }
+            try {
+                if (Integer.parseInt(value) == port) {
+                    return true;
+                }
+            } catch (NumberFormatException ignored) {
+                // Ignore invalid ports, as the JDK cookie manager does.
+            }
+        }
+        return false;
+    }
+
+    private boolean shouldAccept(URI uri, HttpCookie cookie) {
+        boolean hostOnly = cookie.getDomain() == null;
+        String host = uri.getHost();
+        String defaultDomain = host != null && !host.contains(".") ? host + ".local" : host;
+        // Policies receive the same default domain they would receive from CookieManager.
+        if (hostOnly) {
+            cookie.setDomain(defaultDomain);
+        }
+        try {
+            return acceptancePolicy.shouldAccept(uri, cookie);
+        } catch (Exception ignored) {
+            return false;
+        } finally {
+            if (hostOnly && Objects.equals(defaultDomain, cookie.getDomain())) {
+                cookie.setDomain(null);
+            }
+        }
     }
 }

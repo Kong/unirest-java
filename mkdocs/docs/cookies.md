@@ -93,46 +93,16 @@ if (session != null) {
 
 ## Cookie policies
 
-The configured handler controls cookie acceptance. For a `java.net.CookieManager`, supply
-any `java.net.CookiePolicy`, such as `ACCEPT_NONE`, `ACCEPT_ORIGINAL_SERVER`,
-`ACCEPT_ALL`, `BrowserLikeCookiePolicy`, or your own. For example, to use the JDK's
-original-server policy with Unirest's browser-like store:
+`BrowserLikeCookieManager` uses `BrowserLikeCookiePolicy` to accept cookies without a
+`Domain` attribute, or with a `Domain` matching the request host or an eligible parent
+domain. Matching is case-insensitive, ignores a leading dot, and rejects partial-label
+matches. For example, `api.example.com` can set a cookie for `example.com`, but not for
+`other.example.com`.
 
-```java
-import java.net.CookieManager;
-import java.net.CookiePolicy;
-import kong.unirest.cookies.BrowserLikeCookieStore;
-import kong.unirest.core.Unirest;
-
-Unirest.config()
-        .cookieHandling(new CookieManager(new BrowserLikeCookieStore(),
-                CookiePolicy.ACCEPT_ORIGINAL_SERVER));
-```
-
-`ACCEPT_ALL` allows one host to set a cookie for another. `BrowserLikeCookieManager` uses
-`BrowserLikeCookiePolicy`, which accepts cookies without a `Domain` attribute, or when the
-`Domain` matches the request host or an eligible parent
-domain. Matching is case-insensitive, ignores a leading dot, and does not allow partial-label
-matches (for example, `api.example.com` can set a cookie for `example.com`, but not for
-`other.example.com`). It does **not** consult a public suffix list, so a host such as
-`shop.co.uk` can set a cookie for `co.uk` unless a public-suffix matcher is provided. See
-[Public suffixes with Guava](#public-suffixes-with-guava) below.
-
-To add a custom check, combine it with the browser-like policy and pass both the policy
-and store to a `CookieManager`:
-
-```java
-import java.net.CookieManager;
-import kong.unirest.cookies.BrowserLikeCookiePolicy;
-import kong.unirest.cookies.BrowserLikeCookieStore;
-import kong.unirest.core.Unirest;
-
-BrowserLikeCookiePolicy domainPolicy = new BrowserLikeCookiePolicy();
-Unirest.config()
-        .cookieHandling(new CookieManager(new BrowserLikeCookieStore(), (uri, cookie) ->
-                domainPolicy.shouldAccept(uri, cookie)
-                        && !cookie.getName().equals("tracking")));
-```
+Host-only cookies (without a `Domain` attribute) are sent only to the host that set them,
+not its subdomains. By default, the policy does **not** consult a public suffix list, so
+`shop.co.uk` can set a cookie for `co.uk`. See
+[Public suffixes with Guava](#public-suffixes-with-guava) to enable public-suffix checking.
 
 ## Public suffixes with Guava
 
@@ -147,25 +117,19 @@ your application (choose a maintained version appropriate for your project):
 </dependency>
 ```
 
-Pass a `PublicDomainMatcher` to `BrowserLikeCookiePolicy`. The matcher receives a
+Pass a `PublicSuffixMatcher` to `BrowserLikeCookiePolicy`. The matcher receives a
 lowercased domain with no leading dot and returns `true` if that domain should be rejected.
 This example also rejects malformed domains before calling
 `InternetDomainName.from`:
 
 ```java
-import com.google.common.net.InternetDomainName;
-import java.net.CookieManager;
-import kong.unirest.cookies.BrowserLikeCookiePolicy;
-import kong.unirest.cookies.BrowserLikeCookieStore;
-import kong.unirest.core.Unirest;
 
-BrowserLikeCookiePolicy.PublicDomainMatcher publicSuffixMatcher = domain ->
+PublicSuffixMatcher publicSuffixMatcher = domain ->
         !InternetDomainName.isValid(domain)
                 || InternetDomainName.from(domain).isPublicSuffix();
 
 Unirest.config()
-        .cookieHandling(new CookieManager(new BrowserLikeCookieStore(),
-                new BrowserLikeCookiePolicy(publicSuffixMatcher)));
+        .cookieHandling(new BrowserLikeCookieManager(publicSuffixMatcher));
 ```
 
 With this configuration, `Domain=co.uk` from `shop.co.uk` is rejected, preventing that
@@ -173,8 +137,8 @@ cookie from being shared with `bank.co.uk`. Keep Guava up to date to receive pub
 suffix updates (`isPublicSuffix()` uses Guava's public suffix data, including private
 suffixes).
 
-The matcher is also consulted for exact-host domains, including domains supplied by the
-JDK cookie manager when a cookie omits the `Domain` attribute.
+The matcher is also consulted for exact-host domains, including the default domain
+supplied to the policy when a cookie omits the `Domain` attribute.
 
 ## Custom stores
 
@@ -182,6 +146,11 @@ JDK cookie manager when a cookie omits the `Domain` attribute.
 partial-label domain matches (such as `example.com` matching `notexample.com`), rejects
 `Secure` cookies received over HTTP, and prevents HTTP responses from replacing
 overlapping `Secure` cookies.
+
+Use `BrowserLikeCookieManager` with this store to enforce host-only scope: it passes
+cookies without a `Domain` attribute to the store with a null domain. The JDK's
+`CookieManager` supplies a domain even when the response did not, so the store cannot
+distinguish those cookies from explicit domain cookies when used with that manager.
 
 To use a custom `java.net.CookieStore` (for example, a persistent store), supply it and
 the desired policy to a `CookieManager` before the client starts:
@@ -203,7 +172,9 @@ store.removeAll();
 
 Using a different store—or passing `null` to the `CookieManager` constructor, which selects
 the JDK's in-memory store—removes `BrowserLikeCookieStore`'s protections. A custom store is
-responsible for its own persistence and equivalent security checks.
+responsible for its own persistence and equivalent security checks. When used with
+`BrowserLikeCookieManager`, it must also treat cookies with a null domain as host-only
+for the supplied URI, including when storing, replacing, and retrieving them.
 
 ## Custom cookie managers
 
