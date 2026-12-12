@@ -104,6 +104,9 @@ not its subdomains. By default, the policy does **not** consult a public suffix 
 `shop.co.uk` can set a cookie for `co.uk`. See
 [Public suffixes with Guava](#public-suffixes-with-guava) to enable public-suffix checking.
 
+Cookie names are case-sensitive. A leading dot in a `Domain` attribute is ignored when
+storing, replacing, or deleting a cookie.
+
 The manager enforces the `__Secure-` and `__Host-` cookie prefixes, ignoring case. Both
 require an HTTPS response and the `Secure` attribute. `__Host-` cookies must also omit
 `Domain` and explicitly set `Path=/`.

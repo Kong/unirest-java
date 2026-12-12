@@ -102,6 +102,34 @@ class CookieTest extends BddTest {
     }
 
     @Test
+    void managesCookieNamesCaseSensitively() {
+        MockServer.expectCookie("SID", "upper");
+        MockServer.expectCookie("sid", "lower");
+        Unirest.get(MockServer.GET).asEmpty();
+
+        MockServer.clearCookies();
+        Unirest.get(MockServer.GET)
+                .asObject(RequestCapture.class)
+                .getBody()
+                .assertCookie("SID", "upper")
+                .assertCookie("sid", "lower");
+    }
+
+    @Test
+    void managesPersistentCookieNamesCaseSensitively() {
+        MockServer.addResponseHeader("Set-Cookie", "SID=upper; Path=/; Max-Age=60");
+        MockServer.addResponseHeader("Set-Cookie", "sid=lower; Path=/; Max-Age=60");
+        Unirest.get(MockServer.GET).asEmpty();
+
+        MockServer.clearHeaders();
+        Unirest.get(MockServer.GET)
+                .asObject(RequestCapture.class)
+                .getBody()
+                .assertCookie("SID", "upper")
+                .assertCookie("sid", "lower");
+    }
+
+    @Test
     void rejectsInvalidSecurePrefixCookies() {
         MockServer.expectCookie("__Secure-id", "abc");
         MockServer.expectCookie("ordinary", "ok");
