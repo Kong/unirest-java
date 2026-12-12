@@ -37,6 +37,7 @@ import java.io.ByteArrayOutputStream;
 import java.net.http.HttpRequest;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Flow;
 import java.util.concurrent.TimeUnit;
@@ -112,6 +113,36 @@ class BodyBuilderTest {
                     + "\r\n"
                     + "data\r\n"
                     + "--b--\r\n", body(request));
+        }
+    }
+
+    @Test
+    void theMultipartContentTypeReplacesOneTheRequestAlreadyHas() {
+        try (UnirestInstance client = Unirest.spawnInstance()) {
+            client.config().setDefaultHeader("Content-Type", "application/json");
+            MultipartBody request = client.post("http://localhost/upload")
+                    .field("file", new ByteArrayInputStream("data".getBytes(StandardCharsets.UTF_8)), "a.txt")
+                    .boundary("b");
+
+            new BodyBuilder(request).getBody();
+
+            assertEquals(List.of("multipart/form-data; boundary=b;charset=UTF-8"),
+                    request.getHeaders().get("Content-Type"));
+        }
+    }
+
+    @Test
+    void sendingTheSameMultipartRequestAgainDoesNotAddAnotherContentType() {
+        try (UnirestInstance client = Unirest.spawnInstance()) {
+            MultipartBody request = client.post("http://localhost/upload")
+                    .field("file", new ByteArrayInputStream("data".getBytes(StandardCharsets.UTF_8)), "a.txt")
+                    .boundary("b");
+
+            new BodyBuilder(request).getBody();
+            new BodyBuilder(request).getBody();
+
+            assertEquals(List.of("multipart/form-data; boundary=b;charset=UTF-8"),
+                    request.getHeaders().get("Content-Type"));
         }
     }
 

@@ -86,7 +86,7 @@ class BodyBuilder {
             if (o.getCharset() != null) {
                 contentType = contentType + ";charset=" + o.getCharset();
             }
-            request.header("Content-Type", contentType);
+            request.headerReplace(HeaderNames.CONTENT_TYPE, contentType);
             return build;
         } catch (Exception e) {
             throw new UnirestException(e);
