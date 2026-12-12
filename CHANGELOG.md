@@ -3,6 +3,7 @@ Release notes are now done in the GitHub [releases page](https://github.com/Kong
 
 ## Unreleased
 * Prevent host-only cookies managed by `BrowserLikeCookieManager` from being sent to subdomains.
+* Reject cookies that violate `__Secure-` or `__Host-` prefix requirements.
 
 ## 4.11.7
 * keep invalid header values out of exception messages- #597

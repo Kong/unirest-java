@@ -98,6 +98,91 @@ class BrowserLikeCookieManagerTest {
         assertThat(cookiesSentTo(manager, "https://bank.example/")).isEmpty();
     }
 
+    @Test
+    void securePrefixRequiresSecureAttribute() throws Exception {
+        setCookies(manager, "https://bank.example/", "__Secure-id=abc");
+
+        assertThat(manager.getCookieStore().getCookies()).isEmpty();
+    }
+
+    @Test
+    void hostPrefixRequiresSecureAttribute() throws Exception {
+        setCookies(manager, "https://bank.example/", "__Host-id=abc; Path=/");
+
+        assertThat(manager.getCookieStore().getCookies()).isEmpty();
+    }
+
+    @Test
+    void hostPrefixRejectsDomainAttribute() throws Exception {
+        setCookies(manager, "https://bank.example/", "__Host-id=abc; Secure; Path=/; Domain=bank.example");
+
+        assertThat(manager.getCookieStore().getCookies()).isEmpty();
+    }
+
+    @Test
+    void hostPrefixRequiresExplicitRootPath() throws Exception {
+        setCookies(manager, "https://bank.example/", "__Host-id=abc; Secure");
+
+        assertThat(manager.getCookieStore().getCookies()).isEmpty();
+    }
+
+    @Test
+    void hostPrefixRejectsNonRootPath() throws Exception {
+        setCookies(manager, "https://bank.example/", "__Host-id=abc; Secure; Path=/account");
+
+        assertThat(manager.getCookieStore().getCookies()).isEmpty();
+    }
+
+    @Test
+    void validSecurePrefixCookieIsAccepted() throws Exception {
+        setCookies(manager, "https://bank.example/", "__Secure-id=abc; Secure");
+
+        assertThat(cookiesSentTo(manager, "https://bank.example/")).containsExactly("__Secure-id=abc");
+    }
+
+    @Test
+    void validHostPrefixCookieIsAccepted() throws Exception {
+        setCookies(manager, "https://bank.example/", "__Host-id=abc; Secure; Path=/");
+
+        assertThat(cookiesSentTo(manager, "https://bank.example/")).containsExactly("__Host-id=abc");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"__secure-id=abc", "__HOST-id=abc; Path=/"})
+    void cookiePrefixesAreCheckedCaseInsensitively(String cookie) throws Exception {
+        setCookies(manager, "https://bank.example/", cookie);
+
+        assertThat(manager.getCookieStore().getCookies()).isEmpty();
+    }
+
+    @Test
+    void prefixedCookiesFromHttpAreRejectedWithACustomStore() throws Exception {
+        CookieStore store = mock(CookieStore.class);
+        manager = new BrowserLikeCookieManager(store, CookiePolicy.ACCEPT_ALL);
+        setCookies(manager, "http://bank.example/", "__Secure-id=abc; Secure");
+        setCookies(manager, "http://bank.example/", "__Host-id=abc; Secure; Path=/");
+
+        verify(store, never()).add(any(), any());
+    }
+
+    @Test
+    void customPolicyCannotRemoveSecureFromPrefixedCookies() throws Exception {
+        manager.setCookiePolicy((uri, cookie) -> {
+            cookie.setSecure(false);
+            return true;
+        });
+        setCookies(manager, "https://bank.example/", "__Host-id=abc; Secure; Path=/");
+
+        assertThat(manager.getCookieStore().getCookies()).isEmpty();
+    }
+
+    @Test
+    void similarCookieNamesAreNotTreatedAsPrefixes() throws Exception {
+        setCookies(manager, "https://bank.example/", "__Securely-id=abc");
+
+        assertThat(cookiesSentTo(manager, "https://bank.example/")).containsExactly("__Securely-id=abc");
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {
                 "session=attacker",

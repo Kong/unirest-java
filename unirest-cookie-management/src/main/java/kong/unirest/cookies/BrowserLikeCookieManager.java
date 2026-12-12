@@ -44,6 +44,11 @@ import java.util.Objects;
  * and retrieving them. The default policy does not check public suffixes; supply a
  * {@link BrowserLikeCookiePolicy} with a public suffix matcher if needed.
  * </p>
+ * <p>
+ * Cookies with the {@code __Secure-} or {@code __Host-} prefix require HTTPS and the
+ * Secure attribute. The {@code __Host-} prefix also requires an explicit {@code Path=/}
+ * and no Domain attribute. Prefixes are matched case-insensitively.
+ * </p>
  */
 public class BrowserLikeCookieManager extends CookieManager {
     private volatile CookiePolicy acceptancePolicy;
@@ -120,14 +125,28 @@ public class BrowserLikeCookieManager extends CookieManager {
     private void storeCookies(URI uri, String header) {
         try {
             for (HttpCookie cookie : HttpCookie.parse(header)) {
+                if (!validCookiePrefix(uri, cookie)) {
+                    continue;
+                }
                 setDefaultPath(uri, cookie);
-                if (portMatches(uri, cookie) && shouldAccept(uri, cookie)) {
+                if (portMatches(uri, cookie) && shouldAccept(uri, cookie) && validCookiePrefix(uri, cookie)) {
                     getCookieStore().add(uri, cookie);
                 }
             }
         } catch (IllegalArgumentException ignored) {
             // Ignore malformed cookie headers, as the JDK cookie manager does.
         }
+    }
+
+    private static boolean validCookiePrefix(URI uri, HttpCookie cookie) {
+        String name = cookie.getName();
+        boolean securePrefix = name.regionMatches(true, 0, "__Secure-", 0, "__Secure-".length());
+        boolean hostPrefix = name.regionMatches(true, 0, "__Host-", 0, "__Host-".length());
+        if (!securePrefix && !hostPrefix) {
+            return true;
+        }
+        return "https".equalsIgnoreCase(uri.getScheme()) && cookie.getSecure()
+                && (!hostPrefix || (cookie.getDomain() == null && "/".equals(cookie.getPath())));
     }
 
     private static void setDefaultPath(URI uri, HttpCookie cookie) {
