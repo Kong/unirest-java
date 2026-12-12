@@ -175,6 +175,74 @@ class BrowserLikeCookieManagerTest {
         assertThat(cookiesSentTo(manager, "ftp://bank.example/")).isEmpty();
     }
 
+    @Test
+    void positiveMaxAgeOverridesEarlierExpiredExpires() throws Exception {
+        setCookies(manager, "https://bank.example/",
+                "session=abc; Expires=Wed, 09 Jun 2021 10:18:14 GMT; Max-Age=3600");
+
+        assertThat(manager.getCookieStore().getCookies()).
+                extracting(HttpCookie::getName)
+                .containsExactly("session");
+
+        assertThat(manager.getCookieStore().getCookies()).extracting(HttpCookie::getMaxAge).containsExactly(3600L);
+
+        assertThat(cookiesSentTo(manager, "https://bank.example/"))
+                .anyMatch(value -> value.startsWith("session="));
+    }
+
+    @Test
+    void positiveMaxAgeOverridesLaterExpiredExpires() throws Exception {
+        setCookies(manager, "https://bank.example/",
+                "session=abc; Max-Age=3600; Expires=Wed, 09 Jun 2021 10:18:14 GMT");
+
+        assertThat(manager.getCookieStore().getCookies())
+                .extracting(HttpCookie::getName)
+                .containsExactly("session");
+
+        assertThat(cookiesSentTo(manager, "https://bank.example/"))
+                .anyMatch(value -> value.startsWith("session="));
+    }
+
+    @Test
+    void negativeMaxAgeImmediatelyDeletesExistingCookie() throws Exception {
+        setCookies(manager, "https://bank.example/", "session=original");
+
+        assertThat(cookiesSentTo(manager, "https://bank.example/"))
+                .containsExactly("session=original");
+
+        setCookies(manager, "https://bank.example/", "session=expired; Max-Age=-1");
+
+        assertThat(manager.getCookieStore().getCookies()).isEmpty();
+        assertThat(cookiesSentTo(manager, "https://bank.example/")).isEmpty();
+    }
+
+    @Test
+    void negativeMaxAgeOverridesFutureExpires() throws Exception {
+        setCookies(manager, "https://bank.example/",
+                "session=abc; Expires=Wed, 09 Jun 2140 10:18:14 GMT; Max-Age=-5");
+
+        assertThat(manager.getCookieStore().getCookies()).isEmpty();
+    }
+
+    @Test
+    void lastMaxAgeAttributeWins() throws Exception {
+        setCookies(manager, "https://bank.example/", "session=abc; Max-Age=0; Max-Age=3600");
+
+        assertThat(manager.getCookieStore().getCookies()).extracting(HttpCookie::getName).containsExactly("session");
+
+        setCookies(manager, "https://bank.example/", "session=abc; Max-Age=3600; Max-Age=0");
+
+        assertThat(manager.getCookieStore().getCookies()).isEmpty();
+    }
+
+    @Test
+    void maxAgeIsAppliedToEachCookieInASetCookie2Header() throws Exception {
+        manager.put(URI.create("https://bank.example/"), Map.of("Set-Cookie2",
+                List.of("first=\"one,two\"; Version=1; Max-Age=3600, second=two; Version=1; Max-Age=-1")));
+
+        assertThat(manager.getCookieStore().getCookies()).extracting(HttpCookie::getName).containsExactly("first");
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {
             "session=abc; Domain=bank.example",

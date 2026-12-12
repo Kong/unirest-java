@@ -130,6 +130,22 @@ class CookieTest extends BddTest {
     }
 
     @Test
+    void maxAgeOverridesExpiresAndDeletesCookiesOverHttp() {
+        MockServer.addResponseHeader("Set-Cookie",
+                "session=abc; Expires=Wed, 09 Jun 2021 10:18:14 GMT; Max-Age=3600; Path=/");
+        Unirest.get(MockServer.GET).asEmpty();
+
+        MockServer.clearHeaders();
+        Unirest.get(MockServer.GET).asObject(RequestCapture.class).getBody().assertCookie("session", "abc");
+
+        MockServer.addResponseHeader("Set-Cookie", "session=expired; Max-Age=-1; Path=/");
+        Unirest.get(MockServer.GET).asEmpty();
+
+        MockServer.clearHeaders();
+        Unirest.get(MockServer.GET).asObject(RequestCapture.class).getBody().assertNoCookie("session");
+    }
+
+    @Test
     void cookiePathRequiresASlashBoundaryOverHttp() {
         MockServer.addResponseHeader("Set-Cookie", "session=abc; Path=/get/foo");
         Unirest.get(MockServer.GET + "/foo/passed").asEmpty();

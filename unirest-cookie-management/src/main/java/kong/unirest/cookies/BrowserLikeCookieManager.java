@@ -36,6 +36,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.StringTokenizer;
 
 /**
  * A {@link CookieManager} that preserves the distinction between host-only cookies and
@@ -159,7 +160,11 @@ public class BrowserLikeCookieManager extends CookieManager {
 
     private void storeCookies(URI uri, String header) {
         try {
-            for (HttpCookie cookie : HttpCookie.parse(header)) {
+            var cookies = HttpCookie.parse(header);
+            var cookieHeaders = cookies.size() == 1 ? List.of(header) : splitCookieHeaders(header);
+            for (int i = 0; i < cookies.size(); i++) {
+                HttpCookie cookie = cookies.get(i);
+                applyMaxAge(cookie, cookieHeaders.get(i));
                 if (!validCookiePrefix(uri, cookie)) {
                     continue;
                 }
@@ -170,6 +175,41 @@ public class BrowserLikeCookieManager extends CookieManager {
             }
         } catch (IllegalArgumentException ignored) {
             // Ignore malformed cookie headers, as the JDK cookie manager does.
+        }
+    }
+
+    private static List<String> splitCookieHeaders(String header) {
+        var result = new ArrayList<String>();
+        boolean quoted = false;
+        int start = 0;
+        for (int i = 0; i < header.length(); i++) {
+            char character = header.charAt(i);
+            if (character == '"') {
+                quoted = !quoted;
+            } else if (character == ',' && !quoted) {
+                result.add(header.substring(start, i));
+                start = i + 1;
+            }
+        }
+        result.add(header.substring(start));
+        return result;
+    }
+
+    private static void applyMaxAge(HttpCookie cookie, String header) {
+        var attributes = new StringTokenizer(header, ";");
+        attributes.nextToken();
+        while (attributes.hasMoreTokens()) {
+            String attribute = attributes.nextToken();
+            int equals = attribute.indexOf('=');
+            if (equals >= 0 && "Max-Age".equalsIgnoreCase(attribute.substring(0, equals).trim())) {
+                String value = attribute.substring(equals + 1).trim();
+                if (value.length() > 2 && ((value.startsWith("\"") && value.endsWith("\""))
+                        || (value.startsWith("'") && value.endsWith("'")))) {
+                    value = value.substring(1, value.length() - 1);
+                }
+                // HttpCookie treats -1 as a session cookie and can let Expires take precedence.
+                cookie.setMaxAge(Math.max(0, Long.parseLong(value)));
+            }
         }
     }
 

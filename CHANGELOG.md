@@ -2,6 +2,7 @@
 Release notes are now done in the GitHub [releases page](https://github.com/Kong/unirest-java/releases/).
 
 ## Unreleased
+* Honor `Max-Age` over `Expires` and immediately expire cookies with a negative `Max-Age`.
 * Prevent host-only cookies managed by `BrowserLikeCookieManager` from being sent to subdomains.
 * Reject cookies that violate `__Secure-` or `__Host-` prefix requirements.
 * Preserve case-sensitive cookie names and treat domains with and without a leading dot as equivalent.
