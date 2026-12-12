@@ -4,9 +4,10 @@
 
 | Version | Supported          |
 | ------- | ------------------ |
-| 3.1.x   | :white_check_mark: |
+| 4.x     | ✅                 |
+| 3.1.x   | :x: |
 | 3.0.x   | :x:                |
-| 2.4.x   | :white_check_mark: |
+| 2.4.x   | :x: |
 | < 2.4   | :x:                |
 | 1.x.x   | :x:                |
 
