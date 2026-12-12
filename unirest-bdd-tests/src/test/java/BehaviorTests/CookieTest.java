@@ -102,6 +102,20 @@ class CookieTest extends BddTest {
     }
 
     @Test
+    void rejectsInvalidSecurePrefixCookies() {
+        MockServer.expectCookie("__Secure-id", "abc");
+        MockServer.expectCookie("ordinary", "ok");
+        Unirest.get(MockServer.GET).asEmpty();
+
+        MockServer.clearCookies();
+        Unirest.get(MockServer.GET)
+                .asObject(RequestCapture.class)
+                .getBody()
+                .assertNoCookie("__Secure-id")
+                .assertCookie("ordinary", "ok");
+    }
+
+    @Test
     void canGetCookiesFromTheResponse() {
         MockServer.expectCookie("JSESSIONID", "ABC123");
         MockServer.expectCookie("color", "ruby");
