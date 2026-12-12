@@ -1,15 +1,6 @@
 ## Releases
 Release notes are now done in the GitHub [releases page](https://github.com/Kong/unirest-java/releases/).
 
-## Unreleased
-* Send browser-like cookie name/value pairs without legacy version metadata.
-* Accept cookies set by a public suffix for that exact host without sharing them with subdomains.
-* Honor `Max-Age` over `Expires` and immediately expire cookies with a negative `Max-Age`.
-* Prevent host-only cookies managed by `BrowserLikeCookieManager` from being sent to subdomains.
-* Reject cookies that violate `__Secure-` or `__Host-` prefix requirements.
-* Preserve case-sensitive cookie names and treat domains with and without a leading dot as equivalent.
-* Match cookie paths at slash boundaries and use the response's parent path as the default.
-
 ## 4.11.7
 * keep invalid header values out of exception messages- #597
 
