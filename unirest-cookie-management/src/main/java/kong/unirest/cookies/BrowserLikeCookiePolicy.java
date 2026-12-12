@@ -42,8 +42,8 @@ import static java.util.Locale.ROOT;
  * </p>
  * <p>
  * By default, this policy does not check whether a Domain is a public suffix. Supply a
- * {@link PublicSuffixMatcher} to reject domains that should not be used to set cookies,
- * such as {@code co.uk}.
+ * {@link PublicSuffixMatcher} to reject public-suffix domains set by subdomains. A public
+ * suffix matching the request host is treated as host-only.
  * </p>
  */
 public class BrowserLikeCookiePolicy implements CookiePolicy {
@@ -59,9 +59,9 @@ public class BrowserLikeCookiePolicy implements CookiePolicy {
     }
 
     /**
-     * Creates a policy that also rejects domains identified as public suffixes.
+     * Creates a policy that checks domains against public suffixes.
      *
-     * @param publicSuffixes matcher used to identify domains that cannot be cookie domains
+     * @param publicSuffixes matcher used to identify public suffixes
      */
     public BrowserLikeCookiePolicy(PublicSuffixMatcher publicSuffixes) {
         this.publicSuffixes = publicSuffixes;
@@ -71,7 +71,8 @@ public class BrowserLikeCookiePolicy implements CookiePolicy {
      * Determines whether a cookie may be accepted for the given request URI.
      *
      * @param uri the URI that supplied the cookie
-     * @param cookie the cookie to validate
+     * @param cookie the cookie to validate; its domain is cleared if it matches the request
+     *               host and is a public suffix
      * @return {@code true} if the cookie has no Domain attribute or its domain matches the
      *         request host; {@code false} otherwise
      */
@@ -92,7 +93,10 @@ public class BrowserLikeCookiePolicy implements CookiePolicy {
         domain = domain.toLowerCase(ROOT);
 
         if(publicSuffixes.isDomainOnlyPublicSuffix(domain)){
-            return false;
+            if (!host.equals(domain)) {
+                return false;
+            }
+            cookie.setDomain(null);
         }
 
         if (host.equals(domain)) {

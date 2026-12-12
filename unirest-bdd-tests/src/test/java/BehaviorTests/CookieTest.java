@@ -25,6 +25,7 @@
 
 package BehaviorTests;
 
+import kong.unirest.cookies.BrowserLikeCookieManager;
 import kong.unirest.core.*;
 
 import org.junit.jupiter.api.Test;
@@ -325,6 +326,24 @@ class CookieTest extends BddTest {
                 .asObject(RequestCapture.class)
                 .getBody()
                 .assertNoCookie("JSESSIONID");
+    }
+
+    @Test
+    void hostOnlyCookieFromPublicSuffixIsSentOnlyToThatHost() {
+        Unirest.config().proxy("localhost", MockServer.PORT)
+                .cookieHandling(new BrowserLikeCookieManager("co.uk"::equals));
+        MockServer.expectCookie("session", "abc");
+        Unirest.get("http://co.uk/get").asEmpty();
+
+        MockServer.clearCookies();
+        Unirest.get("http://co.uk/get")
+                .asObject(RequestCapture.class)
+                .getBody()
+                .assertCookie("session", "abc");
+        Unirest.get("http://bank.co.uk/get")
+                .asObject(RequestCapture.class)
+                .getBody()
+                .assertNoCookie("session");
     }
 
     @Test
