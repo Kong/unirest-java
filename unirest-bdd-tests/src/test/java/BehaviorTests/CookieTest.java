@@ -130,6 +130,32 @@ class CookieTest extends BddTest {
     }
 
     @Test
+    void cookiePathRequiresASlashBoundaryOverHttp() {
+        MockServer.addResponseHeader("Set-Cookie", "session=abc; Path=/get/foo");
+        Unirest.get(MockServer.GET + "/foo/passed").asEmpty();
+
+        MockServer.clearHeaders();
+        Unirest.get(MockServer.GET + "/foo/passed")
+                .asObject(RequestCapture.class)
+                .getBody()
+                .assertCookie("session", "abc");
+        Unirest.get(MockServer.GET + "/foobar/passed")
+                .asObject(RequestCapture.class)
+                .getBody()
+                .assertNoCookie("session");
+    }
+
+    @Test
+    void defaultCookiePathIncludesTheParentOverHttp() {
+        MockServer.addResponseHeader("Set-Cookie", "session=abc");
+        Unirest.get(MockServer.GET + "/foo/passed").asEmpty();
+
+        MockServer.clearHeaders();
+        Unirest.get(MockServer.GET + "/foo").asEmpty();
+        MockServer.lastRequest().assertCookie("session", "abc");
+    }
+
+    @Test
     void rejectsInvalidSecurePrefixCookies() {
         MockServer.expectCookie("__Secure-id", "abc");
         MockServer.expectCookie("ordinary", "ok");

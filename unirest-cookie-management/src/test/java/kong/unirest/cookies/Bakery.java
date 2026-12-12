@@ -40,7 +40,7 @@ public class Bakery {
         return cookies.get(new URI(uri), Map.of()).get("Cookie");
     }
 
-    static void setCookies(CookieHandler cookies, String url, String e1) throws IOException, URISyntaxException {
-        cookies.put(new URI(url), Map.of("Set-Cookie", List.of(e1)));
+    static void setCookies(CookieHandler cookies, String url, String value) throws IOException, URISyntaxException {
+        cookies.put(new URI(url), Map.of("Set-Cookie", List.of(value)));
     }
 }

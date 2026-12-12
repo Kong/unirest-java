@@ -79,6 +79,102 @@ class BrowserLikeCookieManagerTest {
         assertThat(cookiesSentTo(manager, "http://110.0.0.1/")).isEmpty();
     }
 
+    @Test
+    void cookiePathMustMatchAtASlashBoundary() throws Exception {
+        setCookies(manager, "https://bank.example/foo", "session=abc; Path=/foo");
+
+        assertThat(cookiesSentTo(manager, "https://bank.example/foo")).containsExactly("session=abc");
+        assertThat(cookiesSentTo(manager, "https://bank.example/foo/bar")).containsExactly("session=abc");
+        assertThat(cookiesSentTo(manager, "https://bank.example/foobar")).isEmpty();
+    }
+
+    @Test
+    void ifNoPathIsSetWillSendToAll() throws Exception {
+        setCookies(manager, "https://bank.example/foo/bar", "session=abc");
+
+        assertThat(cookiesSentTo(manager, "https://bank.example/foo/bar"))
+                .containsExactly("session=abc");
+
+        assertThat(cookiesSentTo(manager, "https://bank.example/foo"))
+                .containsExactly("session=abc");
+    }
+
+    @Test
+    void defaultPathExcludesTrailingSlashFromResponsePath() throws Exception {
+        setCookies(manager, "https://bank.example/foo/", "session=abc");
+
+        assertThat(cookiesSentTo(manager, "https://bank.example/foo")).containsExactly("session=abc");
+        assertThat(cookiesSentTo(manager, "https://bank.example/foobar")).isEmpty();
+    }
+
+    @Test
+    void explicitTrailingSlashMatchesDescendantsButNotParent() throws Exception {
+        setCookies(manager, "https://bank.example/foo/", "session=abc; Path=/foo/");
+
+        assertThat(cookiesSentTo(manager, "https://bank.example/foo/child")).containsExactly("session=abc");
+        assertThat(cookiesSentTo(manager, "https://bank.example/foo")).isEmpty();
+    }
+
+    @Test
+    void moreSpecificCookiePathsAreSentFirst() throws Exception {
+        setCookies(manager, "https://bank.example", "root=one");
+        setCookies(manager, "https://bank.example/foo/bar", "nested=two; Path=/foo");
+
+        assertThat(cookiesSentTo(manager, "https://bank.example/foo/bar")).containsExactly("nested=two", "root=one");
+        assertThat(cookiesSentTo(manager, "https://bank.example")).containsExactly("root=one");
+    }
+
+    @Test
+    void invalidCookiePathUsesDefaultPath() throws Exception {
+        setCookies(manager, "https://bank.example/foo/bar", "session=abc; Path=relative");
+
+        assertThat(cookiesSentTo(manager, "https://bank.example/foo")).containsExactly("session=abc");
+        assertThat(cookiesSentTo(manager, "https://bank.example/foobar")).isEmpty();
+    }
+
+    @Test
+    void cookiePathsUseTheEncodedRequestPath() throws Exception {
+        setCookies(manager, "https://bank.example/foo%2Fbar/page", "session=abc");
+
+        assertThat(cookiesSentTo(manager, "https://bank.example/foo%2Fbar")).containsExactly("session=abc");
+        assertThat(cookiesSentTo(manager, "https://bank.example/foo/bar/page")).isEmpty();
+        assertThat(cookiesSentTo(manager, "https://bank.example/foo%2Fbarista")).isEmpty();
+    }
+
+    @Test
+    void pathMatchingAlsoAppliesWithACustomStore() throws Exception {
+        CookieStore store = mock(CookieStore.class);
+        var cookie = new HttpCookie("session", "abc");
+        cookie.setVersion(0);
+        cookie.setPath("/foo");
+        when(store.get(any())).thenReturn(List.of(cookie));
+        manager = new BrowserLikeCookieManager(store, CookiePolicy.ACCEPT_ALL);
+
+        assertThat(cookiesSentTo(manager, "https://bank.example/foo")).containsExactly("session=abc");
+        assertThat(cookiesSentTo(manager, "https://bank.example/foobar")).isEmpty();
+    }
+
+    @Test
+    void requestFilteringStillHonorsSecureHttpOnlyAndPortAttributes() throws Exception {
+        CookieStore store = mock(CookieStore.class);
+        var secure = new HttpCookie("secure", "yes");
+        secure.setVersion(0);
+        secure.setPath("/");
+        secure.setSecure(true);
+        var httpOnly = new HttpCookie("private", "yes");
+        httpOnly.setVersion(0);
+        httpOnly.setPath("/");
+        httpOnly.setHttpOnly(true);
+        httpOnly.setPortlist("80,443");
+        when(store.get(any())).thenReturn(List.of(secure, httpOnly));
+        manager = new BrowserLikeCookieManager(store, CookiePolicy.ACCEPT_ALL);
+
+        assertThat(cookiesSentTo(manager, "https://bank.example/")).containsExactly("secure=yes", "private=yes");
+        assertThat(cookiesSentTo(manager, "http://bank.example/")).containsExactly("private=yes");
+        assertThat(cookiesSentTo(manager, "https://bank.example:8443/")).containsExactly("secure=yes");
+        assertThat(cookiesSentTo(manager, "ftp://bank.example/")).isEmpty();
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {
             "session=abc; Domain=bank.example",
@@ -372,7 +468,7 @@ class BrowserLikeCookieManagerTest {
         var cookies = ArgumentCaptor.forClass(HttpCookie.class);
         verify(store, times(2)).add(eq(uri), cookies.capture());
         assertThat(cookies.getAllValues()).extracting(HttpCookie::getDomain).containsExactly(null, "bank.example");
-        assertThat(cookies.getAllValues()).extracting(HttpCookie::getPath).containsExactly("/account/", "/account/");
+        assertThat(cookies.getAllValues()).extracting(HttpCookie::getPath).containsExactly("/account", "/account");
     }
 
     @Test

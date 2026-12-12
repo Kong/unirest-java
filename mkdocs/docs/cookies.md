@@ -107,6 +107,10 @@ not its subdomains. By default, the policy does **not** consult a public suffix 
 Cookie names are case-sensitive. A leading dot in a `Domain` attribute is ignored when
 storing, replacing, or deleting a cookie.
 
+Cookies are sent only to matching paths. For example, `Path=/foo` matches `/foo`
+and `/foo/bar`, but not `/foobar`. If `Path` is missing or invalid, it defaults to
+the parent path of the response URL: `/foo/bar` defaults to `/foo`.
+
 The manager enforces the `__Secure-` and `__Host-` cookie prefixes, ignoring case. Both
 require an HTTPS response and the `Secure` attribute. `__Host-` cookies must also omit
 `Domain` and explicitly set `Path=/`.
