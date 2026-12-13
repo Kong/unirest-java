@@ -53,6 +53,18 @@ class ExpectedResponseTest extends Base {
     }
 
     @Test
+    void trailingValuelessQueryParamInTheExpectedPathIsRequired() {
+        var expected = client.expect(GET, path + "?a=1&flag");
+        expected.thenReturn();
+
+        Unirest.get(path + "?a=1").asEmpty();
+        expected.verify(Times.never());
+
+        Unirest.get(path + "?a=1&flag").asEmpty();
+        expected.verify(Times.exactly(1));
+    }
+
+    @Test
     void canExpectErrors() {
         client.expect(HttpMethod.GET, path).thenReturn().withStatus(BAD_REQUEST, "oh noes");
 

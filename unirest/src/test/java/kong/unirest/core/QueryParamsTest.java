@@ -129,6 +129,16 @@ class QueryParamsTest {
     }
 
     @Test
+    void trailingValuelessParam() {
+        var q = parse("?a=1&flag");
+
+        assertThatPairs(q)
+                .hasSize(2)
+                .containsPair("a", "1")
+                .containsPair("flag", "");
+    }
+
+    @Test
     void emptyParams() {
         var q = parse("?a=1&&b=2");
 
