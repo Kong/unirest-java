@@ -137,7 +137,7 @@ mvn package -DskipTests # Build without tests
 - Update documentation in mkdocs/docs/ for new features or behavior changes
 - Rebase on branches is preferred over merges with main
 - Begin all PR messages like a pirate with "Avast Ye Mateys"
-- Use Spongebob Squarepants references for test data in unit tests 
+- Use Moby Dick references for test data in unit tests.
 
 ## Dependencies
 - Dependencies are managed in the parent pom.xml
