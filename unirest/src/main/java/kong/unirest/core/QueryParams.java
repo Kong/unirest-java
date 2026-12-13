@@ -104,8 +104,8 @@ public class QueryParams {
                 }
             }
         }
-        if (key.length() > 0 && value != null) {
-            addPair(key, value);
+        if (key.length() > 0) {
+            addPair(key, value == null ? new StringBuilder() : value);
         }
     }
 
