@@ -32,7 +32,11 @@ import org.junit.jupiter.api.Test;
 import kong.unirest.core.HttpResponse;
 import kong.unirest.core.Unirest;
 
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -172,5 +176,47 @@ class AsStringTest extends BddTest {
 
         assertEquals(200, response.getStatus());
         assertEquals("šžýáíé", response.getBody());
+    }
+
+    @Test
+    void unsupportedServerCharsetFallsBackToDefaultEncoding() {
+        MockServer.setStringResponse("Call me Ishmael — café");
+
+        var response = Unirest.get(MockServer.INVALID_CHARSET)
+                .queryString("charset", "utf8mb4")
+                .asString();
+
+        assertEquals(200, response.getStatus());
+        assertEquals("Call me Ishmael — café", response.getBody());
+    }
+
+    @Test
+    void illegalServerCharsetFallsBackToDefaultEncoding() {
+        MockServer.setStringResponse("Call me Ishmael");
+
+        var response = Unirest.get(MockServer.INVALID_CHARSET)
+                .queryString("charset", "bad@charset")
+                .asString();
+
+        assertEquals(200, response.getStatus());
+        assertEquals("Call me Ishmael", response.getBody());
+    }
+
+    @Test
+    void unsupportedServerCharsetContentReaderFallsBackToDefaultEncoding() {
+        MockServer.setStringResponse("Call me Ishmael");
+        var content = new AtomicReference<String>();
+
+        Unirest.get(MockServer.INVALID_CHARSET)
+                .queryString("charset", "utf8mb4")
+                .thenConsume(raw -> {
+                    try (var reader = new BufferedReader(raw.getContentReader())) {
+                        content.set(reader.readLine());
+                    } catch (IOException e) {
+                        throw new UncheckedIOException(e);
+                    }
+                });
+
+        assertEquals("Call me Ishmael", content.get());
     }
 }

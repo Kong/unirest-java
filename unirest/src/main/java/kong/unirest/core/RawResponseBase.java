@@ -25,6 +25,8 @@
 
 package kong.unirest.core;
 
+import java.nio.charset.Charset;
+import java.nio.charset.IllegalCharsetNameException;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -43,10 +45,18 @@ public abstract class RawResponseBase implements RawResponse {
     protected String getCharSet() {
         String contentType = getContentType();
         String responseCharset = getCharsetFromContentType(contentType);
-        if (responseCharset != null && !responseCharset.trim().equals("")) {
+        if (responseCharset != null && !responseCharset.trim().equals("") && isSupportedCharset(responseCharset)) {
             return responseCharset;
         }
         return config.getDefaultResponseEncoding();
+    }
+
+    private boolean isSupportedCharset(String charset) {
+        try {
+            return Charset.isSupported(charset);
+        } catch (IllegalCharsetNameException e) {
+            return false;
+        }
     }
 
     /**

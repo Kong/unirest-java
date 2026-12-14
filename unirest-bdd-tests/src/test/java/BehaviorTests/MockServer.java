@@ -82,6 +82,7 @@ public class MockServer {
     public static final String GZIP = HOST + "/gzip";
     public static final String LATIN1 = HOST + "/latin1";
     public static final String CP1250 = HOST + "/cp1250";
+    public static final String INVALID_CHARSET = HOST + "/invalid-charset";
     public static final String EMPTY_GZIP = HOST + "/empty-gzip";
     public static final String PATCH = HOST + "/patch";
     public static final String INVALID_REQUEST = HOST + "/invalid";
@@ -148,6 +149,7 @@ public class MockServer {
             c.routes.get("/gzip", MockServer::gzipResponse);
             c.routes.get("/latin1", MockServer::latin1Response);
             c.routes.post("/cp1250", MockServer::cp1250Response);
+            c.routes.get("/invalid-charset", MockServer::invalidCharsetResponse);
             c.routes.post("/empty-gzip", MockServer::emptyGzipResponse);
             c.routes.get("/redirect", MockServer::redirect);
             c.routes.post("/redirect", MockServer::redirect);
@@ -312,6 +314,15 @@ public class MockServer {
     private static void cp1250Response(Context context) {
         context.contentType("text/plain");
         context.result("\u0161\u017e\u00fd\u00e1\u00ed\u00e9".getBytes(Charset.forName("windows-1250")));
+    }
+
+    private static void invalidCharsetResponse(Context context) throws Exception {
+        String charset = context.queryParam("charset");
+        String contentType = "text/plain; charset=" + (charset != null ? charset : "utf8mb4");
+        String body = responseBody != null ? responseBody : "Call me Ishmael";
+        context.res().setHeader("Content-Type", contentType);
+        context.res().setStatus(200);
+        context.res().getOutputStream().write(body.getBytes(StandardCharsets.UTF_8));
     }
 
     private static void gzipResponse(Context context) {

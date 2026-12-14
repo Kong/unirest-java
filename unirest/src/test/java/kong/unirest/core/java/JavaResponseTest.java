@@ -28,6 +28,7 @@ package kong.unirest.core.java;
 
 import kong.unirest.core.Config;
 import kong.unirest.core.HttpRequestSummary;
+import kong.unirest.core.UnirestException;
 import org.junit.jupiter.api.Test;
 
 import java.io.ByteArrayInputStream;
@@ -39,6 +40,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -61,5 +63,59 @@ class JavaResponseTest {
             }
             assertThat(sb.toString()).isEqualTo("caf\u00e9");
         }
+    }
+
+    @Test
+    void contentAsStringFallsBackToDefaultWhenServerCharsetUnsupported() {
+        HttpResponse<InputStream> http = mock(HttpResponse.class);
+        when(http.headers()).thenReturn(HttpHeaders.of(
+                Map.of("Content-Type", List.of("text/plain; charset=utf8mb4")), (a, b) -> true));
+        when(http.body()).thenReturn(new ByteArrayInputStream("hello café".getBytes(StandardCharsets.UTF_8)));
+
+        var response = new JavaResponse(http, new Config(), mock(HttpRequestSummary.class));
+
+        assertThat(response.getContentAsString()).isEqualTo("hello caf\u00e9");
+    }
+
+    @Test
+    void contentAsStringFallsBackToDefaultWhenServerCharsetIllegal() {
+        HttpResponse<InputStream> http = mock(HttpResponse.class);
+        when(http.headers()).thenReturn(HttpHeaders.of(
+                Map.of("Content-Type", List.of("text/plain; charset=bad@charset")), (a, b) -> true));
+        when(http.body()).thenReturn(new ByteArrayInputStream("hello".getBytes(StandardCharsets.UTF_8)));
+
+        var response = new JavaResponse(http, new Config(), mock(HttpRequestSummary.class));
+
+        assertThat(response.getContentAsString()).isEqualTo("hello");
+    }
+
+    @Test
+    void contentReaderFallsBackToDefaultWhenServerCharsetUnsupported() throws Exception {
+        HttpResponse<InputStream> http = mock(HttpResponse.class);
+        when(http.headers()).thenReturn(HttpHeaders.of(
+                Map.of("Content-Type", List.of("text/plain; charset=utf8mb4")), (a, b) -> true));
+        when(http.body()).thenReturn(new ByteArrayInputStream("hello".getBytes(StandardCharsets.UTF_8)));
+
+        var response = new JavaResponse(http, new Config(), mock(HttpRequestSummary.class));
+
+        try (var reader = response.getContentReader()) {
+            var sb = new StringBuilder();
+            int c;
+            while ((c = reader.read()) != -1) {
+                sb.append((char) c);
+            }
+            assertThat(sb.toString()).isEqualTo("hello");
+        }
+    }
+
+    @Test
+    void explicitUnsupportedCharsetStillThrows() {
+        HttpResponse<InputStream> http = mock(HttpResponse.class);
+        when(http.body()).thenReturn(new ByteArrayInputStream("hello".getBytes(StandardCharsets.UTF_8)));
+
+        var response = new JavaResponse(http, new Config(), mock(HttpRequestSummary.class));
+
+        assertThatThrownBy(() -> response.getContentAsString("utf8mb4"))
+                .isInstanceOf(UnirestException.class);
     }
 }

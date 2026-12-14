@@ -58,7 +58,15 @@ class ResponseUtilsTest {
 
     @Test
     void contentTypeWhenYouGotIt() {
-        assertEquals("LATIN-1", getCharSet("Content-Type: text/html; charset=latin-1"));
+        assertEquals("LATIN1", getCharSet("Content-Type: text/html; charset=latin1"));
+    }
+
+    @Test
+    void unsupportedOrIllegalCharsetFallsBackToDefault() {
+        defaultEncoding("UTF-8");
+
+        assertEquals("UTF-8", getCharSet("Content-Type: text/html; charset=utf8mb4"));
+        assertEquals("UTF-8", getCharSet("Content-Type: text/html; charset=bad@charset"));
     }
 
     @Test
