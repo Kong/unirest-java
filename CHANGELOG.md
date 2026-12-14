@@ -1,6 +1,9 @@
 ## Releases
 Release notes are now done in the GitHub [releases page](https://github.com/Kong/unirest-java/releases/).
 
+## Unreleased
+* Clear the cookie handler, cookie spec, response encoding and metric when `reset(true)` restores defaults, so a full reset no longer keeps the stored cookies.
+
 ## 4.11.7
 * keep invalid header values out of exception messages- #597
 

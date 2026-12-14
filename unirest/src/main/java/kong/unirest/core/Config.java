@@ -169,11 +169,15 @@ public class Config {
         connectionTimeout = DEFAULT_CONNECT_TIMEOUT;
         requestTimeout = null;
         followRedirects = true;
+        cookieHandler = null;
         useSystemProperties = false;
+        defaultResponseEncoding = StandardCharsets.UTF_8.name();
         requestCompressionOn = true;
         verifySsl = true;
         keystore = null;
         keystorePassword = () -> null;
+        cookieSpec = null;
+        metrics = new NoopMetric();
         sslContext = null;
         ciphers = null;
         protocols = null;
@@ -184,7 +188,6 @@ public class Config {
         version = HttpClient.Version.HTTP_2;
         authenticator = null;
         proxySelector = null;
-
 
         try {
             clientBuilder = JavaClient::new;

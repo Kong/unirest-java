@@ -103,6 +103,18 @@ class CookieTest extends BddTest {
     }
 
     @Test
+    void shuttingDownWithClearedOptionsDropsStoredCookies() {
+        MockServer.expectCookie("Pequod", "Ishmael");
+        Unirest.get(MockServer.GET).asEmpty();
+
+        Unirest.shutDown(true);
+        MockServer.clearCookies();
+
+        parse(Unirest.get(MockServer.GET).asJson())
+                .assertNoCookie("Pequod");
+    }
+
+    @Test
     void managesCookieNamesCaseSensitively() {
         MockServer.expectCookie("SID", "upper");
         MockServer.expectCookie("sid", "lower");

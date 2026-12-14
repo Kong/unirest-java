@@ -132,6 +132,21 @@ class ConfigTest {
     }
 
     @Test
+    void clearingOptionsRestoresCookieMetricAndEncodingDefaults() {
+        config.cookieHandling(new CookieManager())
+                .cookieSpec(CookieSpecs.STANDARD)
+                .setDefaultResponseEncoding("ISO-8859-1")
+                .instrumentWith(mock(UniMetric.class));
+
+        config.reset(true);
+
+        assertNull(config.getCookieHandler());
+        assertNull(config.getCookieSpec());
+        assertEquals("UTF-8", config.getDefaultResponseEncoding());
+        assertEquals(NoopMetric.class, config.getMetric().getClass());
+    }
+
+    @Test
     void canSetCookieHandler() {
         config.cookieHandling(new CookieManager());
 
