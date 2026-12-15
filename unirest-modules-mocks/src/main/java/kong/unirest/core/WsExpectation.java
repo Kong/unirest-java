@@ -24,14 +24,17 @@
  */
 package kong.unirest.core;
 
+import java.net.http.WebSocket;
+import java.util.concurrent.CompletableFuture;
+
 public class WsExpectation {
     private final Headers headers = new Headers();
     private final Path path;
-    private int thenRerturn = 200;
+    private Throwable thenThrow = null;
     private boolean wasMatched;
 
     public WsExpectation(String url) {
-            this.path = new Path(url);
+        this.path = new Path(url);
     }
 
     public WsExpectation header(String key, String value) {
@@ -40,23 +43,19 @@ public class WsExpectation {
     }
 
     public WsExpectation queryString(String key, String value) {
-        path.queryString(key,value);
+        path.queryString(key, value);
         return this;
     }
 
-    public WsExpectation thenReturn() {
-        thenRerturn = 200;
+    public WsExpectation thenThrow(Throwable t) {
+        thenThrow = t;
         return this;
     }
 
-    public WsExpectation thenReturn(int i) {
-        thenRerturn = i;
-        return this;
-    }
 
     public boolean matches(WebSocketRequest request) {
-        if(path.toString().equals(request.getUrl())){
-            if(headers.equals(request.getHeaders())){
+        if (path.toString().equals(request.getUrl())) {
+            if (headers.equals(request.getHeaders())) {
                 this.wasMatched = true;
                 return true;
             }
@@ -64,8 +63,8 @@ public class WsExpectation {
         return false;
     }
 
-    public void verifyAll() {
-        if(!wasMatched()){
+    public void verify() {
+        if (!wasMatched()) {
             throw new UnirestAssertion("Missing WebSocket Connection for: %s", toString());
         }
     }
@@ -80,5 +79,13 @@ public class WsExpectation {
                 "path=" + path +
                 ", headers=" + headers +
                 '}';
+    }
+
+    public CompletableFuture<WebSocket> connect(MockWebSocket clientSocket, WebSocket.Listener listener) {
+        if (thenThrow != null) {
+            return CompletableFuture.failedFuture(thenThrow);
+        } else {
+            return CompletableFuture.completedFuture(clientSocket);
+        }
     }
 }

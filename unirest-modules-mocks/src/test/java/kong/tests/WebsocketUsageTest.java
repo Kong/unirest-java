@@ -24,19 +24,24 @@
  */
 package kong.tests;
 
-import kong.unirest.core.MockListener;
+import kong.unirest.core.*;
 import org.junit.jupiter.api.Test;
 
+import java.io.IOException;
+import java.util.concurrent.ExecutionException;
+
 import static kong.unirest.core.Unirest.webSocket;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class WebsocketUsageTest extends Base {
 
     private MockListener ml = new MockListener();
 
     @Test
-    void validateRoute(){
-        client.expectWS("ws://localhost").thenReturn(200);
+    void validateRoute() {
+        client.expectWS("ws://localhost");
 
         verifyFails("Missing WebSocket Connection for: {path=ws://localhost, headers=}");
 
@@ -46,8 +51,8 @@ public class WebsocketUsageTest extends Base {
     }
 
     @Test
-    void matchingQueryParams(){
-        client.expectWS("ws://localhost").queryString("foo", "bar").thenReturn(200);
+    void matchingQueryParams() {
+        client.expectWS("ws://localhost").queryString("foo", "bar");
 
         verifyFails("Missing WebSocket Connection for: {path=ws://localhost?foo=bar, headers=}");
 
@@ -61,8 +66,8 @@ public class WebsocketUsageTest extends Base {
     }
 
     @Test
-    void matchingHeaders(){
-        client.expectWS("ws://localhost").header("foo", "bar").thenReturn(200);
+    void matchingHeaders() {
+        client.expectWS("ws://localhost").header("foo", "bar");
 
         verifyFails("Missing WebSocket Connection for: {path=ws://localhost, headers=foo: bar}");
 
@@ -81,12 +86,32 @@ public class WebsocketUsageTest extends Base {
     }
 
     @Test
-    void failureBroadcastsToListener() {
-        client.expectWS("ws://localhost").thenReturn(200);
+    void failureToMatchThrows() {
+        client.expectWS("ws://localhost");
 
-        var listener = new MockListener();
-        webSocket("ws://localhost?im=unexpected").connect(listener);
+        var socket = webSocket("ws://localhost?im=unexpected").connect(new MockListener()).socket();
 
-        listener.asserRecievedError("Unexpected request denied by unirest mock client");
+        assertThat(socket.isCompletedExceptionally()).isTrue();
+        assertThatThrownBy(() -> socket.get())
+                .isInstanceOf(ExecutionException.class)
+                .hasCauseInstanceOf(UnirestAssertion.class)
+                .hasMessage("kong.unirest.core.UnirestAssertion: Unexpected request denied by unirest mock client");
+
     }
+
+    @Test
+    void canExpectFailure() {
+        var io = new IOException("derap Derp");
+        client.expectWS("ws://localhost").thenThrow(io);
+
+        var socket = webSocket("ws://localhost").connect(new MockListener()).socket();
+
+        assertThat(socket.isCompletedExceptionally()).isTrue();
+        assertThatThrownBy(() -> socket.get())
+                .isInstanceOf(ExecutionException.class)
+                .hasCause(io);
+
+    }
+
+
 }
