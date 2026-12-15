@@ -239,11 +239,10 @@ public class MockClient implements Client {
      * IllegalArgumentException - if any of the arguments of this builder's methods are illegal
      */
     @Override
-    public WebSocketResponse websocket(WebSocketRequest request, WebSocket.Listener listener) {
+    public WebSocketResponse websocket(WebSocketRequest request, WebSocket.Listener clientListener) {
         MockWebSocket clientSocket = new MockWebSocket();
-        WebSocket.Listener clientListener = listener;
 
-        var webSocketFuture = getWebSocketFuture(request, listener, clientSocket);
+        var webSocketFuture = getWebSocketFuture(request, clientListener, clientSocket);
         MockWebSocket serverWebSocket = createServerWebSocket(webSocketFuture);
 
         MockListener serverListener = new MockListener();
@@ -266,12 +265,14 @@ public class MockClient implements Client {
 
     private CompletableFuture<WebSocket> getWebSocketFuture(WebSocketRequest request, WebSocket.Listener listener, MockWebSocket clientSocket) {
         if (!ws.isEmpty()) {
-            if (ws.stream().noneMatch(w -> w.matches(request))) {
-                var ex = new UnirestAssertion("Unexpected request denied by unirest mock client");
-                listener.onError(new MockWebSocket(), ex);
-                return CompletableFuture.failedFuture(ex);
-
+            for(WsExpectation w : ws){
+                if(w.matches(request)) {
+                    return w.connect(clientSocket, listener);
+                }
             }
+            var ex = new UnirestAssertion("Unexpected request denied by unirest mock client");
+            listener.onError(new MockWebSocket(), ex);
+            return CompletableFuture.failedFuture(ex);
         }
         return completedFuture(clientSocket);
     }
@@ -414,7 +415,7 @@ public class MockClient implements Client {
      */
     public void verifyAll() {
         routes.forEach(Routes::verifyAll);
-        ws.forEach(WsExpectation::verifyAll);
+        ws.forEach(WsExpectation::verify);
     }
 
     /**
