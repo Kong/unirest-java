@@ -28,27 +28,27 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-class WsExpectationTest {
+class WebSocketExpectationTest {
 
     private Config config = new Config();
 
     @Test
     void matchesURL(){
-        var exp = new WsExpectation("http://foo");
+        var exp = new WebSocketExpectation("http://foo");
         assertThat(exp.matches(createWs("http://foo"))).isTrue();
         assertThat(exp.matches(createWs("http://not"))).isFalse();
     }
 
     @Test
     void matchesURLQueryParams(){
-        var exp = new WsExpectation("http://foo").queryString("foo", "bar");
+        var exp = new WebSocketExpectation("http://foo").queryString("foo", "bar");
         assertThat(exp.matches(createWs("http://foo").queryString("foo","bar"))).isTrue();
         assertThat(exp.matches(createWs("http://foo"))).isFalse();
     }
 
     @Test
     void matchesHeaders(){
-        var exp = new WsExpectation("http://foo").header("foo", "bar");
+        var exp = new WebSocketExpectation("http://foo").header("foo", "bar");
         assertThat(exp.matches(createWs("http://foo").header("foo","bar"))).isTrue();
         assertThat(exp.matches(createWs("http://foo"))).isFalse();
     }
