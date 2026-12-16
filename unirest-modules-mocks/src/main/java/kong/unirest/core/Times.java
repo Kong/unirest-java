@@ -252,6 +252,12 @@ public abstract class Times {
         public String getMessage() {
             return message;
         }
+
+        public void verify() {
+            if(!success){
+                throw new UnirestAssertion(message);
+            }
+        }
     }
 
 
