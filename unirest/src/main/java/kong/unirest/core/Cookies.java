@@ -44,13 +44,14 @@ public class Cookies extends ArrayList<Cookie> {
     }
 
     /**
-     * Get cookie by name
+     * Get cookie by name. Cookie names are case-sensitive (RFC 6265 section 4.1.1),
+     * so a cookie whose name only differs in case is a different cookie and is not returned.
      * @param name the name of the cookie you want
      * @return the cookie with that name
      */
     public Cookie getNamed(String name) {
         return stream().
-                filter(c -> c.getName().equalsIgnoreCase(name))
+                filter(c -> c.getName().equals(name))
                 .findFirst()
                 .orElse(null);
     }

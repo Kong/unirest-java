@@ -3,6 +3,7 @@ Release notes are now done in the GitHub [releases page](https://github.com/Kong
 
 ## Unreleased
 * Clear the cookie handler, cookie spec, response encoding and metric when `reset(true)` restores defaults, so a full reset no longer keeps the stored cookies.
+* `Cookies.getNamed` now matches the cookie name case-sensitively, so a cookie whose name only differs in case no longer shadows the one that was asked for.
 
 ## 4.11.7
 * keep invalid header values out of exception messages- #597
