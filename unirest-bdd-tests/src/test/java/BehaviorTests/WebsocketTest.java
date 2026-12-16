@@ -56,14 +56,6 @@ public class WebsocketTest extends BddTest {
 
     }
 
-    @Test @Disabled
-    void failture() throws Exception {
-       var result =  Unirest.webSocket("ws://dead")
-               .connect(new TheListener())
-               .socket().get();
-        System.out.println("result = " + result);
-    }
-
     @Test
     void sendsHeaders() throws Exception {
         assertEquals("ws://localhost:4567/websocket", MockServer.WEBSOCKET);
