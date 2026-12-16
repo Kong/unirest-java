@@ -32,6 +32,8 @@ public class WsExpectation {
     private final Path path;
     private Throwable thenThrow = null;
     private boolean wasMatched;
+    private int matchCount = 0;
+
 
     public WsExpectation(String url) {
         this.path = new Path(url);
@@ -54,9 +56,11 @@ public class WsExpectation {
 
 
     public boolean matches(WebSocketRequest request) {
+        this.wasMatched = false;
         if (path.toString().equals(request.getUrl())) {
             if (headers.equals(request.getHeaders())) {
                 this.wasMatched = true;
+                this.matchCount++;
                 return true;
             }
         }
@@ -88,4 +92,12 @@ public class WsExpectation {
             return CompletableFuture.completedFuture(clientSocket);
         }
     }
+
+    public void verify(Times times) {
+        var match = times.matches(matchCount);
+        if(!match.isSuccess()){
+            throw new UnirestAssertion(match.getMessage());
+        }
+    }
+
 }

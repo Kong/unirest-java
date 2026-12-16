@@ -33,7 +33,6 @@ import java.util.concurrent.ExecutionException;
 import static kong.unirest.core.Unirest.webSocket;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class WebsocketUsageTest extends Base {
 
@@ -107,11 +106,49 @@ public class WebsocketUsageTest extends Base {
         var socket = webSocket("ws://localhost").connect(new MockListener()).socket();
 
         assertThat(socket.isCompletedExceptionally()).isTrue();
-        assertThatThrownBy(() -> socket.get())
+        assertThatThrownBy(socket::get)
                 .isInstanceOf(ExecutionException.class)
                 .hasCause(io);
 
     }
 
+    @Test
+    void canCountConnections(){
+        var ex = client.expectWS("ws://localhost");
 
+        webSocket("ws://localhost").connect(new MockListener());
+        webSocket("ws://localhost").connect(new MockListener());
+
+        assertThatThrownBy(() -> ex.verify(Times.never()))
+                .hasMessage("Expected exactly 0 invocations but got 2");
+
+        assertThatThrownBy(() -> ex.verify(Times.atMost(1)))
+                .hasMessage("Expected no more than 1 invocations but got 2");
+
+        assertThatThrownBy(() -> ex.verify(Times.atLeast(3)))
+                .hasMessage("Expected at least 3 invocations but got 2");
+
+        assertThatThrownBy(() -> ex.verify(Times.exactly(1)))
+                .hasMessage("Expected exactly 1 invocations but got 2");
+
+        assertThatThrownBy(() -> ex.verify(Times.exactly(3)))
+                .hasMessage("Expected exactly 3 invocations but got 2");
+
+        ex.verify(Times.exactly(2));
+    }
+
+
+    @Test
+    void failForOne(){
+        assertThatThrownBy(client.expectWS("ws://localhost")::verify)
+                .isInstanceOf(UnirestAssertion.class)
+                .hasMessage("Missing WebSocket Connection for: {path=ws://localhost, headers=}");
+    }
+
+    @Test
+    void successForOne(){
+        var ex = client.expectWS("ws://localhost");
+        Unirest.webSocket("ws://localhost").connect(new MockListener());
+        ex.verify();
+    }
 }
