@@ -26,7 +26,6 @@
 package BehaviorTests;
 
 import kong.unirest.core.Unirest;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 import java.net.http.WebSocket;
@@ -40,6 +39,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 
 public class WebsocketTest extends BddTest {
+
     @Test
     void makeAWebSocket() throws Exception {
         var listener = new TheListener();
@@ -53,7 +53,6 @@ public class WebsocketTest extends BddTest {
         Thread.sleep(50);
         assertTrue(listener.isOpen);
         assertEquals("Darkness Rises When Silence Dies", listener.messages.get(0));
-
     }
 
     @Test
