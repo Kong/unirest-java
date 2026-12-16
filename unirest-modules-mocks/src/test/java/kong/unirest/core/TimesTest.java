@@ -27,6 +27,7 @@ package kong.unirest.core;
 
 import org.junit.jupiter.api.Test;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.*;
 
 class TimesTest {
@@ -81,5 +82,8 @@ class TimesTest {
     void assertFail(Times.EvaluationResult matches, String message) {
         assertFalse(matches.isSuccess());
         assertEquals(message, matches.getMessage());
+        assertThatThrownBy(matches::verify)
+                .isInstanceOf(UnirestAssertion.class)
+                .hasMessage(message);
     }
 }
