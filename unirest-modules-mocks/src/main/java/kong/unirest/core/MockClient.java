@@ -87,7 +87,7 @@ public class MockClient implements Client {
     private List<SseExpectation> sses = new ArrayList<>();
     private SocketSet remoteSocket;
     private Invocation defaultResponse;
-    private List<WsExpectation> ws = new ArrayList<>();
+    private List<WebSocketExpectation> ws = new ArrayList<>();
 
     /**
      * Creates a new MockClient with the specified configuration supplier.
@@ -234,7 +234,7 @@ public class MockClient implements Client {
     public WebSocketResponse websocket(WebSocketRequest request, WebSocket.Listener clientListener) {
         var clientSocket = new MockWebSocket();
 
-        var webSocketFuture = getWebSocketFuture(request, clientListener, clientSocket);
+        var webSocketFuture = getWebSocketFuture(request, clientSocket);
         var serverWebSocket = createServerWebSocket(webSocketFuture);
 
         remoteSocket = new SocketSet(serverWebSocket, new MockListener(), "server");
@@ -253,13 +253,13 @@ public class MockClient implements Client {
         return mockWebSocket;
     }
 
-    private CompletableFuture<WebSocket> getWebSocketFuture(WebSocketRequest request, WebSocket.Listener listener, MockWebSocket clientSocket) {
+    private CompletableFuture<WebSocket> getWebSocketFuture(WebSocketRequest request, MockWebSocket clientSocket) {
         if (ws.isEmpty()) {
             return completedFuture(clientSocket);
         }
         return ws.stream()
                 .filter(w -> w.matches(request))
-                .map(w -> w.connect(clientSocket, listener))
+                .map(w -> w.connect(clientSocket))
                 .findFirst()
                 .orElseGet(() -> failedFuture(new UnirestAssertion("Unexpected request denied by unirest mock client")));
     }
@@ -402,7 +402,7 @@ public class MockClient implements Client {
      */
     public void verifyAll() {
         routes.forEach(Routes::verifyAll);
-        ws.forEach(WsExpectation::verify);
+        ws.forEach(WebSocketExpectation::verify);
     }
 
     /**
@@ -438,8 +438,8 @@ public class MockClient implements Client {
         return this.defaultResponse.thenReturn();
     }
 
-    public WsExpectation expectWS(String url) {
-        var e = new WsExpectation(url);
+    public WebSocketExpectation expectWS(String url) {
+        var e = new WebSocketExpectation(url);
         this.ws.add(e);
         return e;
     }
