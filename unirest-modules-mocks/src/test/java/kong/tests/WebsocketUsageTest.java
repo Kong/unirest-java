@@ -88,7 +88,7 @@ public class WebsocketUsageTest extends Base {
     void failureToMatchThrows() {
         client.expectWS("ws://localhost");
 
-        var socket = webSocket("ws://localhost?im=unexpected").connect(new MockListener()).socket();
+        var socket = webSocket("ws://localhost?im=unexpected").connect(ml).socket();
 
         assertThat(socket.isCompletedExceptionally()).isTrue();
         assertThatThrownBy(() -> socket.get())
@@ -103,7 +103,7 @@ public class WebsocketUsageTest extends Base {
         var io = new IOException("derap Derp");
         client.expectWS("ws://localhost").thenThrow(io);
 
-        var socket = webSocket("ws://localhost").connect(new MockListener()).socket();
+        var socket = webSocket("ws://localhost").connect(ml).socket();
 
         assertThat(socket.isCompletedExceptionally()).isTrue();
         assertThatThrownBy(socket::get)
@@ -116,10 +116,11 @@ public class WebsocketUsageTest extends Base {
     void canCountConnections(){
         var ex = client.expectWS("ws://localhost");
 
-        webSocket("ws://localhost").connect(new MockListener());
-        webSocket("ws://localhost").connect(new MockListener());
+        webSocket("ws://localhost").connect(ml);
+        webSocket("ws://localhost").connect(ml);
 
         assertThatThrownBy(() -> ex.verify(Times.never()))
+                .isInstanceOf(UnirestAssertion.class)
                 .hasMessage("Expected exactly 0 invocations but got 2");
 
         assertThatThrownBy(() -> ex.verify(Times.atMost(1)))
@@ -148,7 +149,7 @@ public class WebsocketUsageTest extends Base {
     @Test
     void successForOne(){
         var ex = client.expectWS("ws://localhost");
-        Unirest.webSocket("ws://localhost").connect(new MockListener());
+        Unirest.webSocket("ws://localhost").connect(ml);
         ex.verify();
     }
 }

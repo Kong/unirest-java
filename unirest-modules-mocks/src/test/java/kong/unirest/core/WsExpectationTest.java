@@ -24,7 +24,6 @@
  */
 package kong.unirest.core;
 
-import org.jspecify.annotations.NonNull;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
