@@ -37,6 +37,7 @@ import java.util.function.Supplier;
 import java.util.stream.Stream;
 
 import static java.util.concurrent.CompletableFuture.completedFuture;
+import static java.util.concurrent.CompletableFuture.failedFuture;
 
 /**
  * A mock HTTP client for testing Unirest-based code without making real network requests.
@@ -224,30 +225,19 @@ public class MockClient implements Client {
     }
 
     /**
-     * {@inheritDoc}
-     * <p>
-     * Creates a mock WebSocket connection with both client and server sides available for testing.
-     * The server-side socket can be accessed via {@link #serversSocket()} to simulate
-     * server-initiated messages.
-     * </p>
-     *
-     * Returns a CompletableFuture which will either complete normally with the resulting WebSocket or complete exceptionally with one of the following errors:
-     * IOException - if an I/O error occurs
-     * WebSocketHandshakeException - if the opening handshake fails
-     * HttpTimeoutException - if the opening handshake does not complete within the timeout
-     * InterruptedException - if the operation is interrupted
-     * IllegalArgumentException - if any of the arguments of this builder's methods are illegal
+     * Creates a WebSocketResponse that is composed of a MockWebSocket (future)  and the supplied listener
+     * @param request  the WebSocket connection request containing the target URI and configuration
+     * @param clientListener the {@link WebSocket.Listener} to handle WebSocket events
+     * @return a MockWebSocket
      */
     @Override
     public WebSocketResponse websocket(WebSocketRequest request, WebSocket.Listener clientListener) {
-        MockWebSocket clientSocket = new MockWebSocket();
+        var clientSocket = new MockWebSocket();
 
         var webSocketFuture = getWebSocketFuture(request, clientListener, clientSocket);
-        MockWebSocket serverWebSocket = createServerWebSocket(webSocketFuture);
+        var serverWebSocket = createServerWebSocket(webSocketFuture);
 
-        MockListener serverListener = new MockListener();
-
-        remoteSocket = new SocketSet(serverWebSocket, serverListener, "server");
+        remoteSocket = new SocketSet(serverWebSocket, new MockListener(), "server");
         clientSocket.init(remoteSocket);
         serverWebSocket.init(new SocketSet(clientSocket, clientListener, "client"));
 
@@ -264,17 +254,14 @@ public class MockClient implements Client {
     }
 
     private CompletableFuture<WebSocket> getWebSocketFuture(WebSocketRequest request, WebSocket.Listener listener, MockWebSocket clientSocket) {
-        if (!ws.isEmpty()) {
-            for(WsExpectation w : ws){
-                if(w.matches(request)) {
-                    return w.connect(clientSocket, listener);
-                }
-            }
-            var ex = new UnirestAssertion("Unexpected request denied by unirest mock client");
-            listener.onError(new MockWebSocket(), ex);
-            return CompletableFuture.failedFuture(ex);
+        if (ws.isEmpty()) {
+            return completedFuture(clientSocket);
         }
-        return completedFuture(clientSocket);
+        return ws.stream()
+                .filter(w -> w.matches(request))
+                .map(w -> w.connect(clientSocket, listener))
+                .findFirst()
+                .orElseGet(() -> failedFuture(new UnirestAssertion("Unexpected request denied by unirest mock client")));
     }
 
     /**
