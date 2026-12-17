@@ -175,4 +175,28 @@ public class SSEStreamTest extends BddTest {
         MockServer.lastRequest()
                 .assertHeader("Last-Event-ID", "42");
     }
+
+    @Test
+    void canOverrideAcceptHeader() {
+        Unirest.sse(MockServer.SSE)
+                .accept("application/x-ndjson")
+                .connect()
+                .collect(Collectors.toList());
+
+        MockServer.lastRequest()
+                .assertHeaderSize("Accept", 1)
+                .assertHeader("Accept", "application/x-ndjson");
+    }
+
+    @Test
+    void canReplaceAcceptHeader() {
+        Unirest.sse(MockServer.SSE)
+                .headerReplace("accept", "text/plain")
+                .connect()
+                .collect(Collectors.toList());
+
+        MockServer.lastRequest()
+                .assertHeaderSize("Accept", 1)
+                .assertHeader("Accept", "text/plain");
+    }
 }
