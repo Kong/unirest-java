@@ -31,9 +31,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.CompletionStage;
-import java.util.stream.Collectors;
-
-import static java.lang.String.format;
+import java.util.function.Predicate;
 
 /**
  * A mock implementation of {@link WebSocket.Listener} that records WebSocket messages and provides assertion methods.
@@ -62,13 +60,13 @@ import static java.lang.String.format;
  * @see MockWebSocket
  */
 public class MockListener implements WebSocket.Listener {
-    private List<Message> messagesReceived = new ArrayList<>();
+    private final List<Message> messagesReceived = new ArrayList<>();
+    private final List<Throwable> errors = new ArrayList<>();
     private ByteBuffer ping;
     private ByteBuffer pong;
     private boolean open = false;
     private int closedStatus;
     private String closedMessage;
-    private List<Throwable> errors = new ArrayList<>();
 
     /**
      * {@inheritDoc}
@@ -241,13 +239,27 @@ public class MockListener implements WebSocket.Listener {
         return this;
     }
 
-    public void asserRecievedError(String expected) {
-        if(errors.stream().noneMatch(t -> t.getMessage().equals(expected))){
-            var messages = errors.stream().map(Throwable::toString).collect(Collectors.toList());
-            var base = format("No onError invocations with message [%s]\nbut found\n%s",
-                    expected, messages);
-            throw new UnirestAssertion(base);
+    public void asserRecievedError(Throwable expected) {
+        if(!errors.contains(expected)){
+            throw new UnirestAssertion("Expected throwable was passed to onError but none found:"
+                    +"\nExpected:" + expected
+                    +"\nFound: " + errors);
         }
+    }
+
+    public void asserRecievedErrorMatching(Predicate<? super Throwable> expected) {
+        if(errors.stream().noneMatch(expected)){
+            throw new UnirestAssertion("Expected matching throwable was passed to onError but none found:"
+                    +"\nFound: " + errors);
+        }
+    }
+
+    /**
+     * The throwable passed to onError
+     * @return the throwable
+     */
+    public List<Throwable> getErrors(){
+        return errors;
     }
 
     /**
