@@ -26,6 +26,7 @@
 package kong.unirest.core.java;
 
 import kong.unirest.core.ContentType;
+import kong.unirest.core.HeaderNames;
 import kong.unirest.core.SseRequest;
 
 import java.net.URI;
@@ -33,19 +34,19 @@ import java.net.http.HttpRequest;
 
 public class SseRequestBuilder {
     static java.net.http.HttpRequest getHttpRequest(SseRequest request) {
-        var accept = HttpRequest
+        var builder = HttpRequest
                 .newBuilder()
-                .header("Accept", ContentType.EVENT_STREAMS.getMimeType())
                 .GET()
                 .uri(URI.create(request.getUrl()));
 
+        if (!request.getHeaders().containsKey(HeaderNames.ACCEPT)) {
+            builder.header(HeaderNames.ACCEPT, ContentType.EVENT_STREAMS.getMimeType());
+        }
+
         request.getHeaders().all().forEach(h -> {
-            accept.header(h.getName(), JavaClient.validHeaderValue(h));
+            builder.header(h.getName(), JavaClient.validHeaderValue(h));
         });
 
-
-        return accept.build();
+        return builder.build();
     }
-
-
 }
