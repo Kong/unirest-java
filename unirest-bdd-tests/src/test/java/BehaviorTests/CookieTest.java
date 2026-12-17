@@ -225,6 +225,19 @@ class CookieTest extends BddTest {
     }
 
     @Test
+    void getNamedDoesNotReturnACookieWhoseNameOnlyDiffersInCase() {
+        MockServer.addResponseHeader("Set-Cookie", "SESSION=attacker; Path=/");
+        MockServer.addResponseHeader("Set-Cookie", "session=real; Path=/; Secure; HttpOnly");
+
+        var cookies = Unirest.get(MockServer.GET).asEmpty().getCookies();
+
+        assertEquals("real", cookies.getNamed("session").getValue());
+        assertTrue(cookies.getNamed("session").isHttpOnly());
+        assertEquals("attacker", cookies.getNamed("SESSION").getValue());
+        assertFalse(cookies.getNamed("SESSION").isHttpOnly());
+    }
+
+    @Test
     void canGetUnicode() {
         MockServer.expectCookie("nepali", "फनकी");
 
