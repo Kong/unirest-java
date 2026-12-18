@@ -27,6 +27,8 @@ package kong.unirest.core;
 
 import java.util.Objects;
 
+import static java.lang.System.lineSeparator;
+
 /**
  * Represents invocation count expectations for mock verification.
  * <p>
@@ -253,12 +255,26 @@ public abstract class Times {
             return message;
         }
 
-        public void verify() {
+        /**
+         * verify that the result was a match
+         * @throws UnirestAssertion if failed to match
+         */
+        public void verify(){
+            verify(null);
+        }
+
+        /**
+         * verify that the result was a match
+         * @param appendedAssate a message to append after the primary message
+         */
+        public void verify(String appendedAssate) {
             if(!success){
-                throw new UnirestAssertion(message);
+                var m = getMessage();
+                if(appendedAssate != null){
+                    m = m + lineSeparator() + appendedAssate;
+                }
+                throw new UnirestAssertion(m);
             }
         }
     }
-
-
 }
