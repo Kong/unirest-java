@@ -31,7 +31,6 @@ public class WebSocketExpectation {
     private final Headers headers = new Headers();
     private final Path path;
     private Throwable thenThrow = null;
-    private boolean wasMatched;
     private int matchCount = 0;
 
     /**
@@ -84,10 +83,8 @@ public class WebSocketExpectation {
      * @return bool indicator if the match was successful
      */
     public boolean matches(WebSocketRequest request) {
-        this.wasMatched = false;
         if (path.toString().equals(request.getUrl())) {
             if (headers.equals(request.getHeaders())) {
-                this.wasMatched = true;
                 this.matchCount++;
                 return true;
             }
@@ -118,7 +115,7 @@ public class WebSocketExpectation {
     }
 
     private boolean wasMatched() {
-        return wasMatched;
+        return matchCount > 0;
     }
 
     @Override
