@@ -37,6 +37,7 @@ class WebSocketExpectationTest {
         var exp = new WebSocketExpectation("http://foo");
         assertThat(exp.matches(createWs("http://foo"))).isTrue();
         assertThat(exp.matches(createWs("http://not"))).isFalse();
+        exp.verify();
     }
 
     @Test
