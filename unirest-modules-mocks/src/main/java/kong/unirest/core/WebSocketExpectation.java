@@ -108,10 +108,7 @@ public class WebSocketExpectation {
      * @throws UnirestAssertion on failure
      */
     public void verify(Times times) {
-        var match = times.matches(matchCount);
-        if(!match.isSuccess()){
-            throw new UnirestAssertion(match.getMessage());
-        }
+        times.matches(matchCount).verify();
     }
 
     private boolean wasMatched() {
