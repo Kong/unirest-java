@@ -165,4 +165,15 @@ class MockListenerTest {
         listener.asserRecievedErrorMatching(matcher);
     }
 
+    @Test
+    void assertWasNeverOpened() {
+        listener.assertWasOpened(Times.never());
+
+        listener.onOpen(socket);
+        listener.onOpen(socket);
+
+        assertThatThrownBy(() -> listener.assertWasOpened(Times.exactly(1)))
+                .hasMessage("Expected exactly 1 invocations but got 2");
+    }
+
 }

@@ -65,6 +65,7 @@ public class MockListener implements WebSocket.Listener {
     private ByteBuffer ping;
     private ByteBuffer pong;
     private boolean open = false;
+    private int openCount = 0;
     private int closedStatus;
     private String closedMessage;
 
@@ -77,6 +78,7 @@ public class MockListener implements WebSocket.Listener {
     @Override
     public void onOpen(WebSocket webSocket) {
         open = true;
+        openCount++;
         WebSocket.Listener.super.onOpen(webSocket);
     }
 
@@ -236,6 +238,11 @@ public class MockListener implements WebSocket.Listener {
         if(!open){
             throw new UnirestAssertion("Expected socket to be open but was closed.");
         }
+        return this;
+    }
+
+    public MockListener assertWasOpened(Times times) {
+        times.matches(openCount).verify();
         return this;
     }
 

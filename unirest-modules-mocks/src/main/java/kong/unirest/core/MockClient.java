@@ -232,28 +232,21 @@ public class MockClient implements Client {
      */
     @Override
     public WebSocketResponse websocket(WebSocketRequest request, WebSocket.Listener clientListener) {
+
         var clientSocket = new MockWebSocket();
+        var webSocketFuture = createWebsocketFuture(request, clientSocket);
 
-        var webSocketFuture = getWebSocketFuture(request, clientSocket);
-        var serverWebSocket = createServerWebSocket(webSocketFuture);
-
-        remoteSocket = new SocketSet(serverWebSocket, new MockListener(), "server");
-        clientSocket.init(remoteSocket);
-        serverWebSocket.init(new SocketSet(clientSocket, clientListener, "client"));
+        if(!webSocketFuture.isCompletedExceptionally()) {
+            var serverWebSocket = new MockWebSocket();
+            remoteSocket = new SocketSet<>(serverWebSocket, new MockListener(), "server");
+            clientSocket.init(remoteSocket);
+            serverWebSocket.init(new SocketSet(clientSocket, clientListener, "client"));
+        }
 
         return new WebSocketResponse(webSocketFuture, clientListener);
     }
 
-    private static MockWebSocket createServerWebSocket(CompletableFuture<WebSocket> webSocketFuture) {
-        MockWebSocket mockWebSocket = new MockWebSocket();
-        if (webSocketFuture.isCompletedExceptionally()) {
-            mockWebSocket.setIsInputClosed(true);
-            mockWebSocket.setIsOutputClosed(true);
-        }
-        return mockWebSocket;
-    }
-
-    private CompletableFuture<WebSocket> getWebSocketFuture(WebSocketRequest request, MockWebSocket clientSocket) {
+    private CompletableFuture<WebSocket> createWebsocketFuture(WebSocketRequest request, MockWebSocket clientSocket) {
         if (ws.isEmpty()) {
             return completedFuture(clientSocket);
         }

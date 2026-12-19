@@ -25,6 +25,7 @@
 package kong.tests;
 
 import kong.unirest.core.*;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -36,7 +37,12 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 public class WebsocketUsageTest extends Base {
 
-    private MockListener ml = new MockListener();
+    private MockListener ml;
+
+    @BeforeEach
+    void setup(){
+        ml = new MockListener();
+    }
 
     @Test
     void validateRoute() {
@@ -110,6 +116,7 @@ public class WebsocketUsageTest extends Base {
                 .isInstanceOf(ExecutionException.class)
                 .hasCause(io);
 
+        ml.assertWasOpened(Times.never());
     }
 
     @Test
