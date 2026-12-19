@@ -33,7 +33,7 @@ class HttpRequestJsonPatch extends BaseRequest<JsonPatchRequest> implements Json
 
     HttpRequestJsonPatch(Config config, String url) {
         super(config, HttpMethod.PATCH, url);
-        header("Content-Type", CONTENT_TYPE);
+        headerReplace("Content-Type", CONTENT_TYPE);
     }
 
     public HttpRequestJsonPatch(HttpRequestJsonPatch baseRequest) {

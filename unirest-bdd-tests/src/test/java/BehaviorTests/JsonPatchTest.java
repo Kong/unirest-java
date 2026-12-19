@@ -188,4 +188,17 @@ class JsonPatchTest extends BddTest {
                 .isEqualTo(expected);
     }
 
+    @Test
+    void replacesDefaultContentTypeHeader() {
+        Unirest.config().addDefaultHeader("Content-Type", "application/json");
+
+        Unirest.jsonPatch(MockServer.PATCH)
+                .add("/some/path", "a value")
+                .asObject(RequestCapture.class)
+                .getBody()
+                .assertHeaderSize("Content-Type", 1)
+                .assertContentType("application/json-patch+json")
+                .assertJsonPatch(add, "/some/path", "a value");
+    }
+
 }
