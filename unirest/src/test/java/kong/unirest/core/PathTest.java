@@ -197,4 +197,27 @@ class PathTest {
         assertThat(new Path("http://localhost?a=1#hashtag").getQueryString())
         .isEqualTo("a=1");
     }
+
+    @Test
+    void paramNameWithRegexMetacharactersMatchesLiterally() {
+        var path = new Path("http://localhost/users/{user.id}/items/{item[0]}");
+
+        path.param("user.id", "42");
+        path.param("item[0]", "book");
+
+        assertThat(path.toString())
+                .isEqualTo("http://localhost/users/42/items/book");
+    }
+
+    @Test
+    void paramNameWithRegexMetacharactersDoesNotMatchOtherPlaceholders() {
+        var dotPath = new Path("http://localhost/users/{user_id}");
+        assertThrows(UnirestException.class, () -> dotPath.param("user.id", "42"));
+
+        var wildcardPath = new Path("http://localhost/users/{id}");
+        assertThrows(UnirestException.class, () -> wildcardPath.param(".*", "42"));
+
+        var invalidRegexPath = new Path("http://localhost/users/{id}");
+        assertThrows(UnirestException.class, () -> invalidRegexPath.param("id[", "42"));
+    }
 }

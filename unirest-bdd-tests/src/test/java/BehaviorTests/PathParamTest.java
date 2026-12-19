@@ -206,4 +206,36 @@ class PathParamTest extends BddTest {
                 .getBody()
                 .assertPathParam("params", "..");
     }
+
+    @Test
+    void routeParamNameWithRegexMetacharactersMatchesLiterally() {
+        Unirest.get(MockServer.HOST + "/get/{user.id}/passed")
+                .routeParam("user.id", "42")
+                .asObject(RequestCapture.class)
+                .getBody()
+                .assertUrl("http://localhost:4567/get/42/passed")
+                .assertPathParam("params", "42");
+
+        Unirest.get(MockServer.HOST + "/get/{item[0]}/passed")
+                .routeParam("item[0]", "cheese")
+                .asObject(RequestCapture.class)
+                .getBody()
+                .assertUrl("http://localhost:4567/get/cheese/passed")
+                .assertPathParam("params", "cheese");
+    }
+
+    @Test
+    void routeParamNameWithRegexMetacharactersDoesNotMatchOtherPlaceholders() {
+        var ex = assertThrows(UnirestException.class, () ->
+                Unirest.get(MockServer.HOST + "/get/{user_id}/passed")
+                        .routeParam("user.id", "42")
+                        .asEmpty());
+        assertEquals("Can't find route parameter name \"user.id\"", ex.getMessage());
+
+        var invalidRegexEx = assertThrows(UnirestException.class, () ->
+                Unirest.get(MockServer.HOST + "/get/{id}/passed")
+                        .routeParam("id[", "42")
+                        .asEmpty());
+        assertEquals("Can't find route parameter name \"id[\"", invalidRegexEx.getMessage());
+    }
 }
