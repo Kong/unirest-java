@@ -39,6 +39,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 
 public class WebsocketTest extends BddTest {
+
     @Test
     void makeAWebSocket() throws Exception {
         var listener = new TheListener();
@@ -52,9 +53,7 @@ public class WebsocketTest extends BddTest {
         Thread.sleep(50);
         assertTrue(listener.isOpen);
         assertEquals("Darkness Rises When Silence Dies", listener.messages.get(0));
-
     }
-
 
     @Test
     void sendsHeaders() throws Exception {
@@ -93,6 +92,11 @@ public class WebsocketTest extends BddTest {
         public CompletionStage<?> onText(WebSocket webSocket, CharSequence data, boolean last) {
             messages.add(String.valueOf(data));
             return WebSocket.Listener.super.onText(webSocket, data, last);
+        }
+
+        @Override
+        public void onError(WebSocket webSocket, Throwable error) {
+            throw new AssertionError(error);
         }
     }
 }

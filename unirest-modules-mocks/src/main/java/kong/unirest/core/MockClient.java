@@ -22,7 +22,6 @@
  * OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-
 package kong.unirest.core;
 
 
@@ -38,6 +37,7 @@ import java.util.function.Supplier;
 import java.util.stream.Stream;
 
 import static java.util.concurrent.CompletableFuture.completedFuture;
+import static java.util.concurrent.CompletableFuture.failedFuture;
 
 /**
  * A mock HTTP client for testing Unirest-based code without making real network requests.
@@ -87,13 +87,14 @@ public class MockClient implements Client {
     private List<SseExpectation> sses = new ArrayList<>();
     private SocketSet remoteSocket;
     private Invocation defaultResponse;
+    private List<WebSocketExpectation> ws = new ArrayList<>();
 
     /**
      * Creates a new MockClient with the specified configuration supplier.
      *
      * @param config a supplier that provides the Unirest configuration
      */
-    public MockClient(Supplier<Config> config){
+    public MockClient(Supplier<Config> config) {
         this.config = config;
     }
 
@@ -146,7 +147,7 @@ public class MockClient implements Client {
      * @param unirest the instance to clear the mock client from
      */
     public static void clear(UnirestInstance unirest) {
-        if(isRegistered(unirest)){
+        if (isRegistered(unirest)) {
             unirest.config().httpClient((Client) null);
         }
     }
@@ -154,7 +155,7 @@ public class MockClient implements Client {
     /**
      * @return if the MockClient is currently registered on the primary instance
      */
-    public  static boolean isRegistered(){
+    public static boolean isRegistered() {
         return isRegistered(Unirest.primaryInstance());
     }
 
@@ -224,26 +225,36 @@ public class MockClient implements Client {
     }
 
     /**
-     * {@inheritDoc}
-     * <p>
-     * Creates a mock WebSocket connection with both client and server sides available for testing.
-     * The server-side socket can be accessed via {@link #serversSocket()} to simulate
-     * server-initiated messages.
-     * </p>
+     * Creates a WebSocketResponse that is composed of a MockWebSocket (future)  and the supplied listener
+     * @param request  the WebSocket connection request containing the target URI and configuration
+     * @param clientListener the {@link WebSocket.Listener} to handle WebSocket events
+     * @return a MockWebSocket
      */
     @Override
-    public WebSocketResponse websocket(WebSocketRequest request, WebSocket.Listener listener) {
-        MockWebSocket clientSocket = new MockWebSocket();
-        WebSocket.Listener clientListener = listener;
+    public WebSocketResponse websocket(WebSocketRequest request, WebSocket.Listener clientListener) {
 
-        MockWebSocket serverWebSocket = new MockWebSocket();
-        MockListener serverListener = new MockListener();
+        var clientSocket = new MockWebSocket();
+        var webSocketFuture = createWebsocketFuture(request, clientSocket);
 
-        remoteSocket = new SocketSet(serverWebSocket, serverListener, "server");
-        clientSocket.init(remoteSocket);
-        serverWebSocket.init(new SocketSet(clientSocket, clientListener, "client"));
+        if(!webSocketFuture.isCompletedExceptionally()) {
+            var serverWebSocket = new MockWebSocket();
+            remoteSocket = new SocketSet<>(serverWebSocket, new MockListener(), "server");
+            clientSocket.init(remoteSocket);
+            serverWebSocket.init(new SocketSet(clientSocket, clientListener, "client"));
+        }
 
-        return new WebSocketResponse(completedFuture(clientSocket), clientListener);
+        return new WebSocketResponse(webSocketFuture, clientListener);
+    }
+
+    private CompletableFuture<WebSocket> createWebsocketFuture(WebSocketRequest request, MockWebSocket clientSocket) {
+        if (ws.isEmpty()) {
+            return completedFuture(clientSocket);
+        }
+        return ws.stream()
+                .filter(w -> w.matches(request))
+                .map(w -> w.connect(clientSocket))
+                .findFirst()
+                .orElseGet(() -> failedFuture(new UnirestAssertion("Unexpected request denied by unirest mock client")));
     }
 
     /**
@@ -290,12 +301,11 @@ public class MockClient implements Client {
      * @throws UnirestException if no WebSocket connection has been established
      */
     public SocketSet<MockWebSocket, MockListener> serversSocket() {
-        if(remoteSocket == null){
+        if (remoteSocket == null) {
             throw new UnirestException("No Socket Yet Established");
         }
         return remoteSocket;
     }
-
 
 
     /**
@@ -322,7 +332,7 @@ public class MockClient implements Client {
     public Expectation expect(HttpMethod method, String path) {
         Path p = new Path(path);
         Routes exp = findByPath(method, p).orElseGet(() -> new Routes(method, p));
-        if(!this.routes.contains(exp)) {
+        if (!this.routes.contains(exp)) {
             this.routes.add(exp);
         }
         Expectation ex = exp.newExpectation();
@@ -370,8 +380,8 @@ public class MockClient implements Client {
 
     private Optional<Routes> findByPath(HttpMethod get, Path path) {
         return routes.stream()
-                    .filter(e -> e.matches(get, path))
-                    .findFirst();
+                .filter(e -> e.matches(get, path))
+                .findFirst();
     }
 
     /**
@@ -385,6 +395,7 @@ public class MockClient implements Client {
      */
     public void verifyAll() {
         routes.forEach(Routes::verifyAll);
+        ws.forEach(WebSocketExpectation::verify);
     }
 
     /**
@@ -403,6 +414,7 @@ public class MockClient implements Client {
         sses.clear();
         defaultResponse = null;
         remoteSocket = null;
+        ws.clear();
     }
 
     /**
@@ -417,5 +429,11 @@ public class MockClient implements Client {
     public ExpectedResponse defaultResponse() {
         this.defaultResponse = new Invocation();
         return this.defaultResponse.thenReturn();
+    }
+
+    public WebSocketExpectation expectWS(String url) {
+        var e = new WebSocketExpectation(url);
+        this.ws.add(e);
+        return e;
     }
 }

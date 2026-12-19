@@ -57,6 +57,17 @@ import java.util.function.BiConsumer;
  */
 public class MockWebSocket implements WebSocket {
     private SocketSet remoteSocketSet;
+    private boolean isInputClosed = false;
+    private boolean isOutputClosed = false;
+
+    public void setIsInputClosed(boolean value){
+        isInputClosed = value;
+    }
+
+    public void setIsOutputClosed(boolean value){
+        isOutputClosed = value;
+    }
+
 
     /**
      * Sends a message to the remote listener by invoking the provided consumer.
@@ -156,7 +167,7 @@ public class MockWebSocket implements WebSocket {
      */
     @Override
     public boolean isOutputClosed() {
-        return false;
+        return isOutputClosed;
     }
 
     /**
@@ -166,7 +177,7 @@ public class MockWebSocket implements WebSocket {
      */
     @Override
     public boolean isInputClosed() {
-        return false;
+        return isInputClosed;
     }
 
     /**

@@ -31,6 +31,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.CompletionStage;
+import java.util.function.Predicate;
 
 /**
  * A mock implementation of {@link WebSocket.Listener} that records WebSocket messages and provides assertion methods.
@@ -59,10 +60,12 @@ import java.util.concurrent.CompletionStage;
  * @see MockWebSocket
  */
 public class MockListener implements WebSocket.Listener {
-    private List<Message> messagesReceived = new ArrayList<>();
+    private final List<Message> messagesReceived = new ArrayList<>();
+    private final List<Throwable> errors = new ArrayList<>();
     private ByteBuffer ping;
     private ByteBuffer pong;
     private boolean open = false;
+    private int openCount = 0;
     private int closedStatus;
     private String closedMessage;
 
@@ -75,6 +78,7 @@ public class MockListener implements WebSocket.Listener {
     @Override
     public void onOpen(WebSocket webSocket) {
         open = true;
+        openCount++;
         WebSocket.Listener.super.onOpen(webSocket);
     }
 
@@ -151,6 +155,7 @@ public class MockListener implements WebSocket.Listener {
      */
     @Override
     public void onError(WebSocket webSocket, Throwable error) {
+        errors.add(error);
         WebSocket.Listener.super.onError(webSocket, error);
     }
 
@@ -234,6 +239,34 @@ public class MockListener implements WebSocket.Listener {
             throw new UnirestAssertion("Expected socket to be open but was closed.");
         }
         return this;
+    }
+
+    public MockListener assertWasOpened(Times times) {
+        times.matches(openCount).verify();
+        return this;
+    }
+
+    public void asserRecievedError(Throwable expected) {
+        if(!errors.contains(expected)){
+            throw new UnirestAssertion("Expected throwable was passed to onError but none found:"
+                    +"\nExpected:" + expected
+                    +"\nFound: " + errors);
+        }
+    }
+
+    public void asserRecievedErrorMatching(Predicate<? super Throwable> expected) {
+        if(errors.stream().noneMatch(expected)){
+            throw new UnirestAssertion("Expected matching throwable was passed to onError but none found:"
+                    +"\nFound: " + errors);
+        }
+    }
+
+    /**
+     * The throwable passed to onError
+     * @return the throwable
+     */
+    public List<Throwable> getErrors(){
+        return errors;
     }
 
     /**
