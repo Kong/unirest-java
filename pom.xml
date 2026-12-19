@@ -35,7 +35,7 @@
         <jackson.version>3.3.1</jackson.version>
         <main.dir>${project.basedir}</main.dir>
         <junit.version>6.1.3</junit.version>
-        <mockito.version>5.24.0</mockito.version>
+        <mockito.version>5.25.0</mockito.version>
         <maven-checkstyle-plugin.version>3.6.0</maven-checkstyle-plugin.version>
         <assertj.version>3.27.7</assertj.version>
         <maven-surefire-plugin.version>3.6.1</maven-surefire-plugin.version>
