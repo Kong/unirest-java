@@ -27,6 +27,7 @@ package BehaviorTests;
 
 import kong.unirest.core.HttpRequest;
 import kong.unirest.core.HttpResponse;
+import kong.unirest.core.MultipartMode;
 import kong.unirest.core.PagedList;
 import kong.unirest.core.Unirest;
 import org.junit.jupiter.api.Test;
@@ -211,5 +212,25 @@ class AsPagedTest extends BddTest {
 
 
         assertThat(responses).hasSize(2);
+    }
+
+    @Test
+    void canFollowPagingForMultipartWithStrictMode() {
+        MockServer.expectedPages(2);
+
+        PagedList<RequestCapture> result = Unirest.post(MockServer.PAGED)
+                .multiPartContent()
+                .field("file", "whale".getBytes(), "fileäöü.pöf")
+                .mode(MultipartMode.STRICT)
+                .asPaged(
+                        r -> r.asObject(RequestCapture.class),
+                        r -> r.getHeaders().getFirst("nextPage")
+                );
+
+        assertThat(result).hasSize(2);
+        result.forEach(r -> r.getBody()
+                .assertMultiPartContentType()
+                .getFile("file???.p?f")
+                .assertFileName("file???.p?f"));
     }
 }
