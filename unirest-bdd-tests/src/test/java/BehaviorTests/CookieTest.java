@@ -512,6 +512,20 @@ class CookieTest extends BddTest {
         r2.getBody().assertCookie("cookie_name","blah");
     }
 
+    @Test
+    void malformedExpiresAndMaxAgeAttributesDoNotError() {
+        MockServer.addResponseHeader("Set-Cookie", "ishmael=pequod; Expires; Max-Age; Path=/");
+
+        var response = Unirest.get(MockServer.GET).asEmpty();
+        var cookie = response.getCookies().getNamed("ishmael");
+
+        assertNotNull(cookie);
+        assertEquals("pequod", cookie.getValue());
+        assertEquals("/", cookie.getPath());
+        assertNull(cookie.getExpiration());
+        assertNull(cookie.getMaxAge());
+    }
+
     private String getCookieValue(ZonedDateTime dt) {
         var date = dt.format(DateTimeFormatter.ofPattern("EEE, dd-MMM-yyyy HH:mm:ss zzz"));
         return String.format("color=blue; Path=/get; Max-Age=6000; Domain=localhost; Expires=%s; HttpOnly", date);

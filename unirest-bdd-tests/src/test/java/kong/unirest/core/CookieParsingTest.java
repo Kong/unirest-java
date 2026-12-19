@@ -54,6 +54,22 @@ class CookieParsingTest {
     }
 
     @Test
+    void malformedExpiresDoesNotError() {
+        var cookie = new Cookie("ishmael=pequod; Expires");
+        assertThat(cookie.getName()).isEqualTo("ishmael");
+        assertThat(cookie.getValue()).isEqualTo("pequod");
+        assertThat(cookie.getExpiration()).isNull();
+    }
+
+    @Test
+    void malformedMaxAgeDoesNotError() {
+        var cookie = new Cookie("ahab=moby; Max-Age");
+        assertThat(cookie.getName()).isEqualTo("ahab");
+        assertThat(cookie.getValue()).isEqualTo("moby");
+        assertThat(cookie.getMaxAge()).isNull();
+    }
+
+    @Test
     void badMaxAge(){
         var cookie = new Cookie("a=b; Max-Age=cheese");
         assertThat(cookie.getMaxAge()).isNull();

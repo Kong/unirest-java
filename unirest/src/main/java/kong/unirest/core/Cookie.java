@@ -171,14 +171,18 @@ public class Cookie {
                 break;
             }
             case "expires": {
-                parseExpires(sub[1]);
+                if(sub.length > 1) {
+                    parseExpires(sub[1]);
+                }
                 break;
             }
             case "max-age": {
-                try {
-                    maxAge = Integer.parseInt(sub[1]);
-                } catch (NumberFormatException ignore){
+                if(sub.length > 1) {
+                    try {
+                        maxAge = Integer.parseInt(sub[1]);
+                    } catch (NumberFormatException ignore){
 
+                    }
                 }
                 break;
             }
