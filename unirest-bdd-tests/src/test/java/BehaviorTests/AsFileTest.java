@@ -30,12 +30,23 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import kong.unirest.core.Unirest;
 
+import java.io.BufferedReader;
 import java.io.File;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.UncheckedIOException;
+import java.net.InetAddress;
+import java.net.ServerSocket;
+import java.net.SocketException;
+import java.net.SocketTimeoutException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -125,6 +136,44 @@ class AsFileTest extends BddTest {
         assertTrue(f2.getParsingError().isPresent());
         assertThat(f2.getParsingError().get().getCause().getCause())
                 .isInstanceOf(FileAlreadyExistsException.class);
+    }
+
+    @Test
+    void releasesTheConnectionWhenTheFileCannotBeWritten() throws Exception {
+        Files.createFile(test);
+        try (var server = new ServerSocket(0, 1, InetAddress.getLoopbackAddress())) {
+            var clientHungUp = CompletableFuture.supplyAsync(() -> sendPartialBodyAndAwaitHangUp(server));
+
+            var response = Unirest.get("http://localhost:" + server.getLocalPort())
+                    .asFile(test.toString());
+
+            assertThat(response.getParsingError()).isPresent();
+            assertThat(clientHungUp.get(10, TimeUnit.SECONDS)).isTrue();
+        }
+    }
+
+    private boolean sendPartialBodyAndAwaitHangUp(ServerSocket server) {
+        try (var socket = server.accept()) {
+            socket.setSoTimeout(5000);
+            var in = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.US_ASCII));
+            String line;
+            do {
+                line = in.readLine();
+            } while (line != null && !line.isEmpty());
+
+            var out = socket.getOutputStream();
+            out.write("HTTP/1.1 200 OK\r\nContent-Length: 1000\r\n\r\npartial".getBytes(StandardCharsets.US_ASCII));
+            out.flush();
+            try {
+                return in.read() == -1;
+            } catch (SocketTimeoutException e) {
+                return false;
+            } catch (SocketException e) {
+                return true;
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     @Test

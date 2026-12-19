@@ -39,8 +39,9 @@ public class FileResponse extends BaseResponse<File> {
         super(r);
         try {
             Path target = Paths.get(path);
-            InputStream content = getContent(r, downloadMonitor, target);
-            Files.copy(content, target, copyOptions);
+            try (InputStream content = getContent(r, downloadMonitor, target)) {
+                Files.copy(content, target, copyOptions);
+            }
             body = target.toFile();
         } catch (Exception e) {
             throw new UnrecoverableException(e);

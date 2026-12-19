@@ -2,6 +2,7 @@
 Release notes are now done in the GitHub [releases page](https://github.com/Kong/unirest-java/releases/).
 
 ## Unreleased
+* `asFile` and `asFileAsync` now close the response body stream after writing the file, including when the write fails (for example because the target already exists).
 * Clear the cookie handler, cookie spec, response encoding and metric when `reset(true)` restores defaults, so a full reset no longer keeps the stored cookies.
 * `Cookies.getNamed` now matches the cookie name case-sensitively, so a cookie whose name only differs in case no longer shadows the one that was asked for.
 
