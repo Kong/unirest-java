@@ -238,6 +238,19 @@ class CookieTest extends BddTest {
     }
 
     @Test
+    void canGetCookiesWhenAnAttributeHasNoValue() {
+        MockServer.addResponseHeader("Set-Cookie", "captain=Ahab; Expires; Path=/");
+        MockServer.addResponseHeader("Set-Cookie", "mate=Starbuck; Max-Age; Path=/");
+
+        var cookies = Unirest.get(MockServer.GET).asEmpty().getCookies();
+
+        assertEquals("Ahab", cookies.getNamed("captain").getValue());
+        assertNull(cookies.getNamed("captain").getExpiration());
+        assertEquals("Starbuck", cookies.getNamed("mate").getValue());
+        assertNull(cookies.getNamed("mate").getMaxAge());
+    }
+
+    @Test
     void canGetUnicode() {
         MockServer.expectCookie("nepali", "फनकी");
 

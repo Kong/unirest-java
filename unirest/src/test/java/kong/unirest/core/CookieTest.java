@@ -63,4 +63,24 @@ class CookieTest {
         assertThat(cookie.isHttpOnly()).isTrue();
     }
 
+    @Test
+    void expiresWithoutAValueIsIgnored() {
+        var cookie = new Cookie("captain=Ahab; Expires; Path=/pequod");
+
+        assertThat(cookie.getName()).isEqualTo("captain");
+        assertThat(cookie.getValue()).isEqualTo("Ahab");
+        assertThat(cookie.getExpiration()).isNull();
+        assertThat(cookie.getPath()).isEqualTo("/pequod");
+    }
+
+    @Test
+    void maxAgeWithoutAValueIsIgnored() {
+        var cookie = new Cookie("mate=Starbuck; Max-Age; HttpOnly");
+
+        assertThat(cookie.getName()).isEqualTo("mate");
+        assertThat(cookie.getValue()).isEqualTo("Starbuck");
+        assertThat(cookie.getMaxAge()).isNull();
+        assertThat(cookie.isHttpOnly()).isTrue();
+    }
+
 }
