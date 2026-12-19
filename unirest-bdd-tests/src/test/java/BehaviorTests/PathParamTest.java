@@ -35,6 +35,7 @@ import org.junit.jupiter.api.Test;
 import java.net.URLEncoder;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -226,16 +227,18 @@ class PathParamTest extends BddTest {
 
     @Test
     void routeParamNameWithRegexMetacharactersDoesNotMatchOtherPlaceholders() {
-        var ex = assertThrows(UnirestException.class, () ->
+        assertThatThrownBy(() ->
                 Unirest.get(MockServer.HOST + "/get/{user_id}/passed")
                         .routeParam("user.id", "42")
-                        .asEmpty());
-        assertEquals("Can't find route parameter name \"user.id\"", ex.getMessage());
+                        .asEmpty())
+                .isInstanceOf(UnirestException.class)
+                .hasMessage("Can't find route parameter name \"user.id\"");
 
-        var invalidRegexEx = assertThrows(UnirestException.class, () ->
+        assertThatThrownBy(() ->
                 Unirest.get(MockServer.HOST + "/get/{id}/passed")
                         .routeParam("id[", "42")
-                        .asEmpty());
-        assertEquals("Can't find route parameter name \"id[\"", invalidRegexEx.getMessage());
+                        .asEmpty())
+                .isInstanceOf(UnirestException.class)
+                .hasMessage("Can't find route parameter name \"id[\"");
     }
 }

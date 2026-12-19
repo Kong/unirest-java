@@ -28,6 +28,7 @@ package kong.unirest.core;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.*;
 
 class PathTest {
@@ -212,12 +213,18 @@ class PathTest {
     @Test
     void paramNameWithRegexMetacharactersDoesNotMatchOtherPlaceholders() {
         var dotPath = new Path("http://localhost/users/{user_id}");
-        assertThrows(UnirestException.class, () -> dotPath.param("user.id", "42"));
+        assertThatThrownBy(() -> dotPath.param("user.id", "42"))
+                .isInstanceOf(UnirestException.class)
+                .hasMessage("Can't find route parameter name \"user.id\"");
 
         var wildcardPath = new Path("http://localhost/users/{id}");
-        assertThrows(UnirestException.class, () -> wildcardPath.param(".*", "42"));
+        assertThatThrownBy(() -> wildcardPath.param(".*", "42"))
+                .isInstanceOf(UnirestException.class)
+                .hasMessage("Can't find route parameter name \".*\"");
 
         var invalidRegexPath = new Path("http://localhost/users/{id}");
-        assertThrows(UnirestException.class, () -> invalidRegexPath.param("id[", "42"));
+        assertThatThrownBy(() -> invalidRegexPath.param("id[", "42"))
+                .isInstanceOf(UnirestException.class)
+                .hasMessage("Can't find route parameter name \"id[\"");
     }
 }
