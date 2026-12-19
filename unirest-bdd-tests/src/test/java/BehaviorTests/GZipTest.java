@@ -30,6 +30,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class GZipTest extends BddTest {
 
@@ -39,6 +40,14 @@ class GZipTest extends BddTest {
 
         assertFalse(result.getParsingError().isPresent());
         assertEquals("", result.getBody());
+    }
+
+    @Test
+    void invalidGzipRecordsParsingError() {
+        MockServer.addResponseHeader("Content-Encoding", "gzip");
+        var result = Unirest.get(MockServer.GET).asString();
+
+        assertTrue(result.getParsingError().isPresent());
     }
 
     @Test
