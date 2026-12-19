@@ -39,7 +39,7 @@
         <dependency>
             <groupId>io.javalin</groupId>
             <artifactId>javalin</artifactId>
-            <version>7.2.4</version>
+            <version>7.3.0</version>
             <scope>test</scope>
         </dependency>
         <dependency>
