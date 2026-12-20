@@ -25,12 +25,23 @@
 
 package BehaviorTests;
 
-import kong.unirest.core.Empty;
-import kong.unirest.core.HttpResponse;
 import kong.unirest.core.Unirest;
+import kong.unirest.core.java.JavaClient;
 import org.junit.jupiter.api.Test;
 
+import java.io.FilterInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.http.HttpClient;
+import java.net.http.HttpResponse;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicBoolean;
+
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.AdditionalAnswers.delegatesTo;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.mock;
 
 
 class AsEmptyTest extends BddTest {
@@ -78,5 +89,58 @@ class AsEmptyTest extends BddTest {
                 });
 
         assertAsync();
+    }
+
+    @Test
+    void asEmptyClosesUnderlyingResponseStream() throws Exception {
+        var closed = new AtomicBoolean(false);
+        configureStreamTrackingClient(closed);
+
+        var res = Unirest.get(MockServer.GET).asEmpty();
+
+        assertEquals(200, res.getStatus());
+        assertNull(res.getBody());
+        assertTrue(closed.get(), "asEmpty() must close the underlying response InputStream");
+    }
+
+    @Test
+    void asEmptyAsyncClosesUnderlyingResponseStream() throws Exception {
+        var closed = new AtomicBoolean(false);
+        configureStreamTrackingClient(closed);
+
+        var res = Unirest.get(MockServer.GET).asEmptyAsync().get();
+
+        assertEquals(200, res.getStatus());
+        assertNull(res.getBody());
+        assertTrue(closed.get(), "asEmptyAsync() must close the underlying response InputStream");
+    }
+
+    @SuppressWarnings("unchecked")
+    private void configureStreamTrackingClient(AtomicBoolean closed) throws Exception {
+        var realClient = HttpClient.newHttpClient();
+        var trackingClient = mock(HttpClient.class, delegatesTo(realClient));
+        doAnswer(invocation -> {
+            HttpResponse<InputStream> response = realClient.send(invocation.getArgument(0), invocation.getArgument(1));
+            return wrapResponse(response, closed);
+        }).when(trackingClient).send(any(), any());
+        doAnswer(invocation -> {
+            CompletableFuture<HttpResponse<InputStream>> future = realClient.sendAsync(invocation.getArgument(0), invocation.getArgument(1));
+            return future.thenApply(response -> wrapResponse(response, closed));
+        }).when(trackingClient).sendAsync(any(), any());
+        Unirest.config().httpClient(cfg -> new JavaClient(cfg, trackingClient));
+    }
+
+    @SuppressWarnings("unchecked")
+    private HttpResponse<InputStream> wrapResponse(HttpResponse<InputStream> delegate, AtomicBoolean closed) {
+        var trackedStream = new FilterInputStream(delegate.body()) {
+            @Override
+            public void close() throws IOException {
+                closed.set(true);
+                super.close();
+            }
+        };
+        var wrapped = (HttpResponse<InputStream>) mock(HttpResponse.class, delegatesTo(delegate));
+        doAnswer(invocation -> trackedStream).when(wrapped).body();
+        return wrapped;
     }
 }

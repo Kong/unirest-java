@@ -25,6 +25,9 @@
 
 package kong.unirest.core;
 
+import java.io.IOException;
+import java.io.InputStream;
+
 public class BasicResponse<T> extends BaseResponse<T> {
     private final T body;
 
@@ -41,6 +44,18 @@ public class BasicResponse<T> extends BaseResponse<T> {
     public BasicResponse(RawResponse httpResponse) {
         super(httpResponse);
         this.body = null;
+        closeContent(httpResponse);
+    }
+
+    private static void closeContent(RawResponse httpResponse) {
+        if (httpResponse == null || !httpResponse.hasContent()) {
+            return;
+        }
+        try (InputStream content = httpResponse.getContent()) {
+            // Release the underlying response stream and connection.
+        } catch (IOException | UnirestException ignored) {
+            // Best-effort cleanup for empty responses.
+        }
     }
 
     public BasicResponse(RawResponse httpResponse, String ogBody, RuntimeException ex) {
