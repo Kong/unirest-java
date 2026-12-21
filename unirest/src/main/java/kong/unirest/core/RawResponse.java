@@ -25,6 +25,7 @@
 
 package kong.unirest.core;
 
+import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 
@@ -110,6 +111,21 @@ public interface RawResponse {
      * @return boolean indicating that the response has content.
      */
     boolean hasContent();
+
+    /**
+     * Closes the content of the response without consuming it, so the underlying connection can be released.
+     * Implementations that decode the content should close the original stream rather than the decoded one.
+     *
+     * @throws IOException if the content could not be closed
+     */
+    default void closeContent() throws IOException {
+        if (hasContent()) {
+            InputStream content = getContent();
+            if (content != null) {
+                content.close();
+            }
+        }
+    }
 
     /**
      * Returns the mime type of the response content as indicated by

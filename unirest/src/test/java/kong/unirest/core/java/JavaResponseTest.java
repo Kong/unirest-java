@@ -26,18 +26,24 @@
 
 package kong.unirest.core.java;
 
+import kong.unirest.core.BasicResponse;
 import kong.unirest.core.Config;
+import kong.unirest.core.Empty;
 import kong.unirest.core.HttpRequestSummary;
 import kong.unirest.core.UnirestException;
 import org.junit.jupiter.api.Test;
 
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.FilterInputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.net.http.HttpHeaders;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
+import java.util.zip.GZIPOutputStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -105,6 +111,71 @@ class JavaResponseTest {
                 sb.append((char) c);
             }
             assertThat(sb.toString()).isEqualTo("hello");
+        }
+    }
+
+    @Test
+    void emptyResponseClosesPlainBodyWithoutReadingIt() {
+        var body = new TrackedStream("Call me Ishmael.".getBytes(StandardCharsets.UTF_8));
+
+        assertClosedWithoutReading(body, "");
+    }
+
+    @Test
+    void emptyResponseClosesGzippedBodyWithoutReadingIt() throws Exception {
+        var bytes = new ByteArrayOutputStream();
+        try (var gzip = new GZIPOutputStream(bytes)) {
+            gzip.write("Call me Ishmael.".getBytes(StandardCharsets.UTF_8));
+        }
+        var body = new TrackedStream(bytes.toByteArray());
+
+        assertClosedWithoutReading(body, "gzip");
+    }
+
+    @Test
+    void emptyResponseClosesMalformedGzipBodyWithoutReadingIt() {
+        var body = new TrackedStream("Call me Ishmael.".getBytes(StandardCharsets.UTF_8));
+
+        assertClosedWithoutReading(body, "gzip");
+    }
+
+    private static void assertClosedWithoutReading(TrackedStream body, String encoding) {
+        HttpResponse<InputStream> http = mock(HttpResponse.class);
+        when(http.headers()).thenReturn(HttpHeaders.of(
+                Map.of("Content-Encoding", List.of(encoding)), (a, b) -> true));
+        when(http.body()).thenReturn(body);
+
+        var response = new BasicResponse<Empty>(new JavaResponse(http, new Config(), mock(HttpRequestSummary.class)));
+
+        assertThat(response.getBody()).isNull();
+        assertThat(body.closed).as("closed").isTrue();
+        assertThat(body.read).as("read").isFalse();
+    }
+
+    private static class TrackedStream extends FilterInputStream {
+        private boolean read;
+        private boolean closed;
+
+        TrackedStream(byte[] content) {
+            super(new ByteArrayInputStream(content));
+        }
+
+        @Override
+        public int read() throws IOException {
+            read = true;
+            return super.read();
+        }
+
+        @Override
+        public int read(byte[] b, int off, int len) throws IOException {
+            read = true;
+            return super.read(b, off, len);
+        }
+
+        @Override
+        public void close() throws IOException {
+            closed = true;
+            super.close();
         }
     }
 
