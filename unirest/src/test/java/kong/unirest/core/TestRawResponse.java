@@ -27,13 +27,16 @@ package kong.unirest.core;
 
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.net.http.HttpResponse;
 
-class TestRawResponse extends RawResponseBase {
+import static org.mockito.Mockito.mock;
+
+class TestRawResponse extends RawResponseBase<Void> {
     private Headers headers = new Headers();
     public String type;
 
     TestRawResponse(Config config) {
-        super(config, null);
+        super(mock(HttpResponse.class), config, null);
     }
 
     @Override

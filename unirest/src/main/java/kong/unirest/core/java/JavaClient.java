@@ -41,6 +41,7 @@ import java.util.function.Function;
 import java.util.stream.Stream;
 
 import static java.net.http.HttpRequest.newBuilder;
+import static java.net.http.HttpResponse.BodySubscribers.discarding;
 import static java.net.http.HttpResponse.BodySubscribers.ofInputStream;
 import static kong.unirest.core.HeaderNames.*;
 
@@ -72,8 +73,7 @@ public class JavaClient implements Client {
         var requestObj = getRequest(request);
         var metric = config.getMetric().begin(reqSum);
         try {
-            var execute = client.send(requestObj, r -> ofInputStream());
-            var javaResponse = new JavaResponse(execute, config, reqSum);
+            var javaResponse = getJavaResponse(resultType, requestObj, reqSum);
             metric.complete(javaResponse.toSummary(), null);
             var httpResponse = transformBody(transformer, javaResponse);
             config.getUniInterceptor().onResponse(httpResponse, reqSum, config);
@@ -81,6 +81,16 @@ public class JavaClient implements Client {
         } catch (Exception e) {
             metric.complete(null, e);
             return (HttpResponse<T>) config.getUniInterceptor().onFail(e, reqSum, config);
+        }
+    }
+
+    private RawResponse getJavaResponse(Class<?> resultType, java.net.http.HttpRequest requestObj, HttpRequestSummary reqSum) throws IOException, InterruptedException {
+        if(Objects.equals(resultType, Empty.class)){
+            var execute = client.send(requestObj, r -> discarding());
+            return new EmptyResponse(execute, config, reqSum);
+        } else {
+            var execute = client.send(requestObj, r -> ofInputStream());
+            return new StreamResponse(execute, config, reqSum);
         }
     }
 
@@ -141,22 +151,67 @@ public class JavaClient implements Client {
 
 
     @Override
-    public <T> CompletableFuture<HttpResponse<T>> request(HttpRequest request, Function<RawResponse, HttpResponse<T>> transformer, CompletableFuture<HttpResponse<T>> callback, Class<?> resultType) {
+    public <T> CompletableFuture<HttpResponse<T>> request(HttpRequest request,
+                                                          Function<RawResponse, HttpResponse<T>> transformer,
+                                                          CompletableFuture<HttpResponse<T>> callback,
+                                                          Class<?> resultType) {
+
         var reqSum = request.toSummary();
         config.getUniInterceptor().onRequest(request, config);
         var requestObj = getRequest(request);
         var metric = config.getMetric().begin(reqSum);
 
-        var execute = client.sendAsync(requestObj,
-                java.net.http.HttpResponse.BodyHandlers.ofInputStream());
+        if(Objects.equals(resultType, Empty.class)){
+            makeEmptyAsyncResponse(requestObj, callback, reqSum, metric, transformer);
+        } else {
+            makeAsyncStreamingResponse(requestObj, callback, reqSum, metric, transformer);
+        }
+
+
+        return callback;
+    }
+
+    private <T> void makeEmptyAsyncResponse(java.net.http.HttpRequest requestObj, CompletableFuture<HttpResponse<T>> callback, HttpRequestSummary reqSum, MetricContext metric, Function<RawResponse, HttpResponse<T>> transformer) {
+        var future = client.sendAsync(requestObj,
+                java.net.http.HttpResponse.BodyHandlers.discarding());
+
         callback.whenComplete((response, error) -> {
             if (callback.isCancelled()) {
-                execute.thenAccept(h -> closeCancelledBody(h.body(), error));
-                execute.cancel(true);
+                future.cancel(true);
             }
         });
-        execute.thenAcceptAsync(h -> {
-            var t = new JavaResponse(h, config, reqSum);
+        future.thenAcceptAsync(h -> {
+                    var t = new EmptyResponse(h, config, reqSum);
+                    metric.complete(t.toSummary(), null);
+                    if (callback.isCancelled()) {
+                        return;
+                    }
+                    var httpResponse = transformBody(transformer, t);
+                    if (callback.isCancelled()) {
+                        return;
+                    }
+                    config.getUniInterceptor().onResponse(httpResponse, reqSum, config);
+                    callback.complete(httpResponse);
+                }).exceptionally(e -> handleFailure(e, reqSum, metric, callback))
+                .whenComplete((ignored, failure) -> {
+                    if (failure != null) {
+                        callback.completeExceptionally(failure);
+                    }
+                });
+    }
+
+    private <T> void makeAsyncStreamingResponse(java.net.http.HttpRequest requestObj, CompletableFuture<HttpResponse<T>> callback, HttpRequestSummary reqSum, MetricContext metric, Function<RawResponse, HttpResponse<T>> transformer) {
+        var future = client.sendAsync(requestObj,
+                java.net.http.HttpResponse.BodyHandlers.ofInputStream());
+
+        callback.whenComplete((response, error) -> {
+            if (callback.isCancelled()) {
+                future.thenAccept(h -> closeCancelledBody(h.body(), error));
+                future.cancel(true);
+            }
+        });
+        future.thenAcceptAsync(h -> {
+            var t = new StreamResponse(h, config, reqSum);
             metric.complete(t.toSummary(), null);
             if (callback.isCancelled()) {
                 return;
@@ -173,7 +228,6 @@ public class JavaClient implements Client {
                         callback.completeExceptionally(failure);
                     }
                 });
-        return callback;
     }
 
     private void closeCancelledBody(InputStream body, Throwable cancellation) {
@@ -276,10 +330,10 @@ public class JavaClient implements Client {
         try {
             return transformer.apply(rr);
         }catch (UnrecoverableException ue){
-            return new BasicResponse(rr, "", ue);
+            return new BasicResponse<>(rr, "", ue);
         }catch (RuntimeException e){
             var originalBody = recoverBody(rr);
-            return new BasicResponse(rr, originalBody, e);
+            return new BasicResponse<>(rr, originalBody, e);
         }
     }
 

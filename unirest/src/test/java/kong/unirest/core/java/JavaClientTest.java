@@ -37,6 +37,7 @@ import kong.unirest.core.UnirestException;
 import kong.unirest.core.UnirestInstance;
 import kong.unirest.core.WebSocketRequestImpl;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.Parameter;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -215,8 +216,9 @@ class JavaClientTest {
         assertThat(callbackThread.get(5, TimeUnit.SECONDS)).isNotSameAs(callingThread);
     }
 
-    @Test
-    void cancellationClosesBodyDuringResponseTransformation() throws Exception {
+    @ParameterizedTest
+    @ValueSource(classes = {String.class, Empty.class})
+    void cancellationClosesBodyDuringResponseTransformation(Class<?> responseType) throws Exception {
         var body = mock(InputStream.class);
         var transport = CompletableFuture.completedFuture(responseWithBody(body));
         var httpClient = mock(HttpClient.class);
@@ -234,12 +236,14 @@ class JavaClientTest {
             transforming.complete(null);
             released.join();
             return null;
-        }, new CompletableFuture<HttpResponse<Empty>>(), Empty.class);
+        }, new CompletableFuture<HttpResponse<Empty>>(), responseType);
 
         try {
             transforming.get(5, TimeUnit.SECONDS);
             assertThat(result.cancel(true)).isTrue();
-            verify(body).close();
+            if(responseType.equals(String.class)) {
+                verify(body).close();
+            }
             assertThat(result.isCancelled()).isTrue();
         } finally {
             released.complete(null);
@@ -265,7 +269,7 @@ class JavaClientTest {
         var config = new Config();
         var client = new JavaClient(config, httpClient);
         var request = new UnirestInstance(config).get("http://localhost/");
-        var result = client.request(request, raw -> null, new CompletableFuture<HttpResponse<Empty>>(), Empty.class);
+        var result = client.request(request, raw -> null, new CompletableFuture<HttpResponse<Empty>>(), String.class);
 
         assertThat(result.cancel(true)).isTrue();
         transport.complete(responseWithBody(body));
@@ -312,8 +316,9 @@ class JavaClientTest {
         return Stream.of(new IllegalStateException("metric failed"), new AssertionError("metric failed"));
     }
 
-    @Test
-    void cancellationReachesTransportWithoutInvokingFailureInterceptor() {
+    @ParameterizedTest
+    @ValueSource(classes = {String.class, Empty.class})
+    void cancellationReachesTransportWithoutInvokingFailureInterceptor(Class<?> responseType) {
         var transport = new CompletableFuture<java.net.http.HttpResponse<InputStream>>();
         var httpClient = mock(HttpClient.class);
         when(httpClient.<InputStream>sendAsync(any(), any())).thenReturn(transport);
@@ -323,7 +328,7 @@ class JavaClientTest {
         var callback = new CompletableFuture<HttpResponse<Empty>>();
         var client = new JavaClient(config, httpClient);
 
-        var result = client.request(request, raw -> null, callback, Empty.class);
+        var result = client.request(request, raw -> null, callback, responseType);
         assertThat(result.cancel(true)).isTrue();
 
         assertThat(result).isSameAs(callback);

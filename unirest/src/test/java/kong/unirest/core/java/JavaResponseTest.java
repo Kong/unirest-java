@@ -53,7 +53,7 @@ class JavaResponseTest {
                 Map.of("Content-Type", List.of("text/plain; charset=ISO-8859-1")), (a, b) -> true));
         when(http.body()).thenReturn(new ByteArrayInputStream("café".getBytes(StandardCharsets.ISO_8859_1)));
 
-        var response = new JavaResponse(http, new Config(), mock(HttpRequestSummary.class));
+        var response = new StreamResponse(http, new Config(), mock(HttpRequestSummary.class));
 
         try (var reader = response.getContentReader()) {
             var sb = new StringBuilder();
@@ -72,7 +72,7 @@ class JavaResponseTest {
                 Map.of("Content-Type", List.of("text/plain; charset=utf8mb4")), (a, b) -> true));
         when(http.body()).thenReturn(new ByteArrayInputStream("hello café".getBytes(StandardCharsets.UTF_8)));
 
-        var response = new JavaResponse(http, new Config(), mock(HttpRequestSummary.class));
+        var response = new StreamResponse(http, new Config(), mock(HttpRequestSummary.class));
 
         assertThat(response.getContentAsString()).isEqualTo("hello caf\u00e9");
     }
@@ -84,7 +84,7 @@ class JavaResponseTest {
                 Map.of("Content-Type", List.of("text/plain; charset=bad@charset")), (a, b) -> true));
         when(http.body()).thenReturn(new ByteArrayInputStream("hello".getBytes(StandardCharsets.UTF_8)));
 
-        var response = new JavaResponse(http, new Config(), mock(HttpRequestSummary.class));
+        var response = new StreamResponse(http, new Config(), mock(HttpRequestSummary.class));
 
         assertThat(response.getContentAsString()).isEqualTo("hello");
     }
@@ -96,7 +96,7 @@ class JavaResponseTest {
                 Map.of("Content-Type", List.of("text/plain; charset=utf8mb4")), (a, b) -> true));
         when(http.body()).thenReturn(new ByteArrayInputStream("hello".getBytes(StandardCharsets.UTF_8)));
 
-        var response = new JavaResponse(http, new Config(), mock(HttpRequestSummary.class));
+        var response = new StreamResponse(http, new Config(), mock(HttpRequestSummary.class));
 
         try (var reader = response.getContentReader()) {
             var sb = new StringBuilder();
@@ -113,7 +113,7 @@ class JavaResponseTest {
         HttpResponse<InputStream> http = mock(HttpResponse.class);
         when(http.body()).thenReturn(new ByteArrayInputStream("hello".getBytes(StandardCharsets.UTF_8)));
 
-        var response = new JavaResponse(http, new Config(), mock(HttpRequestSummary.class));
+        var response = new StreamResponse(http, new Config(), mock(HttpRequestSummary.class));
 
         assertThatThrownBy(() -> response.getContentAsString("utf8mb4"))
                 .isInstanceOf(UnirestException.class);

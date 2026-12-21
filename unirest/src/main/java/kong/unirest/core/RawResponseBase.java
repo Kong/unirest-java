@@ -25,21 +25,74 @@
 
 package kong.unirest.core;
 
+import java.io.InputStreamReader;
+import java.net.http.HttpResponse;
 import java.nio.charset.Charset;
 import java.nio.charset.IllegalCharsetNameException;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-public abstract class RawResponseBase implements RawResponse {
+import static kong.unirest.core.HeaderNames.CONTENT_TYPE;
+
+public abstract class RawResponseBase<T> implements RawResponse {
 
     private static final Pattern CHARSET_PATTERN = Pattern.compile("(?i)\\bcharset=\\s*\"?([^\\s;\"]*)");
     private final HttpRequestSummary reqSummary;
+    private final HttpResponse<T> response;
     protected Config config;
 
-    protected RawResponseBase(Config config, HttpRequestSummary summary){
+    protected RawResponseBase(HttpResponse<T> response, Config config, HttpRequestSummary summary){
+        this.response = response;
         this.config = config;
         this.reqSummary = summary;
+    }
+
+    protected HttpResponse<T> getResponse(){
+        return response;
+    }
+
+    @Override
+    public int getStatus() {
+        return response.statusCode();
+    }
+
+    @Override
+    public String getStatusText() {
+        return "";
+    }
+
+    @Override
+    public Headers getHeaders() {
+        Headers h = new Headers();
+        response.headers().map()
+                .entrySet()
+                .forEach(e -> {
+                    e.getValue().forEach(v -> h.add(e.getKey(), v));
+                });
+        return h;
+    }
+
+    @Override
+    public InputStreamReader getContentReader() {
+        return new InputStreamReader(getContent(), Charset.forName(getCharSet()));
+    }
+
+    @Override
+    public String getContentType() {
+        return getResponse().headers()
+                .firstValue(CONTENT_TYPE)
+                .orElse("");
+    }
+
+    @Override
+    public String getEncoding() {
+        if (hasContent()) {
+            String s = response.headers().firstValue(HeaderNames.CONTENT_ENCODING)
+                    .orElse("");
+            return s;
+        }
+        return "";
     }
 
     protected String getCharSet() {

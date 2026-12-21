@@ -34,39 +34,16 @@ import java.util.zip.GZIPInputStream;
 
 import static kong.unirest.core.HeaderNames.CONTENT_TYPE;
 
-class JavaResponse extends RawResponseBase {
-    private final HttpResponse<InputStream> response;
+class StreamResponse extends RawResponseBase<InputStream> {
 
-    public JavaResponse(HttpResponse<InputStream> response, Config config, HttpRequestSummary summary) {
-        super(config, summary);
-        this.response = response;
-    }
-
-    @Override
-    public int getStatus() {
-        return response.statusCode();
-    }
-
-    @Override
-    public String getStatusText() {
-        return "";
-    }
-
-    @Override
-    public Headers getHeaders() {
-        Headers h = new Headers();
-        response.headers().map()
-                .entrySet()
-                .forEach(e -> {
-                    e.getValue().forEach(v -> h.add(e.getKey(), v));
-                });
-        return h;
+    public StreamResponse(HttpResponse<InputStream> response, Config config, HttpRequestSummary summary) {
+        super(response, config, summary);
     }
 
     @Override
     public InputStream getContent() {
         try {
-            InputStream body = response.body();
+            InputStream body = getResponse().body();
             if (isGzipped(getEncoding()) && !(body instanceof GZIPInputStream)) {
                 body = new GZIPInputStream(body);
             }
@@ -145,29 +122,7 @@ class JavaResponse extends RawResponseBase {
     }
 
     @Override
-    public InputStreamReader getContentReader() {
-        return new InputStreamReader(getContent(), Charset.forName(getCharSet()));
-    }
-
-    @Override
     public boolean hasContent() {
-        return response.body() != null;
-    }
-
-    @Override
-    public String getContentType() {
-        return response.headers()
-                .firstValue(CONTENT_TYPE)
-                .orElse("");
-    }
-
-    @Override
-    public String getEncoding() {
-        if (hasContent()) {
-            String s = response.headers().firstValue(HeaderNames.CONTENT_ENCODING)
-                    .orElse("");
-            return s;
-        }
-        return "";
+        return getResponse().body() != null;
     }
 }
