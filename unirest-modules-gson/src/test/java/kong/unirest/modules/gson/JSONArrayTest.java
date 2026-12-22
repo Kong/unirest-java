@@ -47,6 +47,17 @@ import static org.junit.jupiter.api.Assertions.*;
 class JSONArrayTest {
 
     @Test
+    void getNumberKeepsTheSizeOfTheNumber() {
+        JSONArray obj = new JSONArray("[33,4294967296,18446744073709551616,1.5]");
+
+        assertEquals(33, obj.getNumber(0));
+        assertEquals(4294967296L, obj.getNumber(1));
+        assertEquals(new BigInteger("18446744073709551616"), obj.getNumber(2));
+        assertEquals(1.5d, obj.getNumber(3));
+        assertEquals(4294967296L, obj.optNumber(1));
+    }
+
+    @Test
     void emptyJsonObject() {
         var array = new JSONArray("");
         assertThat(array.isEmpty()).isTrue();

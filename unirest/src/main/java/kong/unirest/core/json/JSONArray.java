@@ -570,7 +570,7 @@ public class JSONArray extends JSONElement implements Iterable<Object> {
      * @throws JSONException if the element is not a Number or index is out of bounds
      */
     public Number getNumber(int index) throws JSONException {
-        return tryNumber(() -> getElement(index).getAsInt(), index);
+        return tryNumber(() -> toNumber(getElement(index)), index);
     }
 
     /**

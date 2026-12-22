@@ -42,6 +42,7 @@ import java.util.Set;
 import static com.google.common.collect.ImmutableMap.of;
 import static com.google.common.collect.Sets.newHashSet;
 import static java.util.Arrays.asList;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static net.javacrumbs.jsonunit.assertj.JsonAssertions.assertThatJson;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -462,6 +463,26 @@ class JSONObjectTest {
         assertEquals(2.5, obj.get("cool-beans"));
     }
 
+
+    @Test
+    void getNumberKeepsTheSizeOfTheNumber() {
+        JSONObject obj = new JSONObject("{\"small\":33,\"big\":4294967296,\"huge\":18446744073709551616,\"decimal\":1.5}");
+
+        assertEquals(33, obj.getNumber("small"));
+        assertEquals(4294967296L, obj.getNumber("big"));
+        assertEquals(new BigInteger("18446744073709551616"), obj.getNumber("huge"));
+        assertEquals(1.5d, obj.getNumber("decimal"));
+        assertEquals(4294967296L, obj.optNumber("big"));
+    }
+
+    @Test
+    void getNumberThrowsJsonExceptionForANonFiniteNumber() {
+        JSONObject obj = new JSONObject("{\"tooBig\":1E400}");
+
+        assertThatThrownBy(() -> obj.getNumber("tooBig"))
+                .isInstanceOf(JSONException.class)
+                .hasMessage("JSONObject[\"tooBig\"] is not a number.");
+    }
 
     @Test
     void putOnce() {
