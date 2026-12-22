@@ -88,7 +88,7 @@ public class JavaClient implements Client {
         try {
             var url = URI.create(request.getUrl());
             var jreq = newBuilder(url)
-                    .version(request.getVersion() != null ? request.getVersion() : config.getVersion())
+                    .version(request.getVersion())
                     .method(
                             request.getHttpMethod().name(),
                             new BodyBuilder(request).getBody()
