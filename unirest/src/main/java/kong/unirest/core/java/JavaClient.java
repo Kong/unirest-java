@@ -276,10 +276,10 @@ public class JavaClient implements Client {
         try {
             return transformer.apply(rr);
         }catch (UnrecoverableException ue){
-            return new BasicResponse(rr, "", ue);
+            return new BasicResponse<>(rr, "", ue);
         }catch (RuntimeException e){
             var originalBody = recoverBody(rr);
-            return new BasicResponse(rr, originalBody, e);
+            return new BasicResponse<>(rr, originalBody, e);
         }
     }
 
