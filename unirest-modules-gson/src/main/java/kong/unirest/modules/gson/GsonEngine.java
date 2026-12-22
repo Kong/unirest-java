@@ -243,7 +243,7 @@ public class GsonEngine implements JsonEngine {
                 case NUMBER:
 
                     String n = in.nextString();
-                    if (n.indexOf('.') != -1) {
+                    if (n.indexOf('.') != -1 || n.indexOf('e') != -1 || n.indexOf('E') != -1) {
                         return Double.parseDouble(n);
                     }
                     try {

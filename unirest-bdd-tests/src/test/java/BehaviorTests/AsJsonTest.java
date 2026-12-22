@@ -182,6 +182,20 @@ class AsJsonTest extends BddTest {
                 .hasMessage("index -1 is out of bounds - the array has 2 elements");
     }
 
+    @Test
+    void scientificNotationNumbersInJsonResponse() {
+        MockServer.setStringResponse("{\"small\":1e-05,\"upper\":2E-4,\"large\":1e3}");
+
+        var body = Unirest.get(MockServer.GET)
+                .asJson()
+                .getBody()
+                .getObject();
+
+        assertEquals(1e-05, body.get("small"));
+        assertEquals(2E-4, body.opt("upper"));
+        assertEquals(1000.0, body.toMap().get("large"));
+    }
+
     private void assertJson(HttpResponse<JsonNode> i) {
         assertEquals("bar", i.getBody().getObject().getJSONObject("params").getJSONArray("foo").get(0));
     }
