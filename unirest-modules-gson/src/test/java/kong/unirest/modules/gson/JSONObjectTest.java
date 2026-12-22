@@ -631,6 +631,19 @@ class JSONObjectTest {
         assertArrayEquals(new String[]{"a","b"}, JSONObject.getNames(new JSONObject(of("a",1,"b",2))));
     }
 
+    @Test
+    void scientificNotationNumbers() {
+        JSONObject obj = new JSONObject("{\"small\":1e-05,\"upper\":2E-4,\"large\":1e3,\"decimal\":1.5e-3,\"arr\":[1e-05,3E2]}");
+
+        isTypeAndValue(1e-05, Double.class, obj.get("small"));
+        isTypeAndValue(1e-05, Double.class, obj.opt("small"));
+        isTypeAndValue(2E-4, Double.class, obj.get("upper"));
+        isTypeAndValue(1000.0, Double.class, obj.get("large"));
+        isTypeAndValue(1.5e-3, Double.class, obj.get("decimal"));
+        assertThat(obj.toMap().get("small")).isEqualTo(1e-05);
+        assertThat(obj.getJSONArray("arr").toList()).containsExactly(1e-05, 300.0);
+    }
+
     private void assertNotFound(Executable exRunnable) {
         assertJSONEx(exRunnable, "JSONObject[\"boo\"] not found.");
     }

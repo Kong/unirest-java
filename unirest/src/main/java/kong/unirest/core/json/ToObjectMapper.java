@@ -47,7 +47,7 @@ class ToObjectMapper {
             return e.getAsBoolean();
         } else if (e.isNumber()) {
             String s = e.getAsString();
-            if (s.contains(".")) {
+            if (s.contains(".") || s.contains("e") || s.contains("E")) {
                 return e.getAsDouble();
             } else {
                 try {
