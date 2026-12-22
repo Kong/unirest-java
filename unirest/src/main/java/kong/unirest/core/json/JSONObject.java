@@ -459,7 +459,7 @@ public class JSONObject extends JSONElement {
      * @throws JSONException  if it is not a number or the key does not exist
      */
     public Number getNumber(String key) throws JSONException {
-        return tryNumber(() -> getProperty(key).getAsInt(), key);
+        return tryNumber(() -> toNumber(getProperty(key)), key);
     }
 
     /**

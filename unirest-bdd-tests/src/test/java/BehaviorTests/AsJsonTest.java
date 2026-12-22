@@ -55,6 +55,15 @@ class AsJsonTest extends BddTest {
     }
 
     @Test
+    void getNumberFromAResponseKeepsTheSizeOfTheNumber() {
+        MockServer.setStringResponse("{\"big\":4294967296,\"decimal\":1.5}");
+        var body = Unirest.get(MockServer.GET).asJson().getBody().getObject();
+
+        assertEquals(4294967296L, body.getNumber("big"));
+        assertEquals(1.5d, body.getNumber("decimal"));
+    }
+
+    @Test
     void toPrettyStringAObject() {
         MockServer.setStringResponse(new JSONObject().put("f", 1).put("a", Arrays.asList(2, 3, 4)).toString());
         var i = Unirest.get(MockServer.GET).asJson();

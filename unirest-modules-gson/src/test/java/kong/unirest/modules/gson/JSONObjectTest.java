@@ -460,6 +460,17 @@ class JSONObjectTest {
 
 
     @Test
+    void getNumberKeepsTheSizeOfTheNumber() {
+        JSONObject obj = new JSONObject("{\"small\":33,\"big\":4294967296,\"huge\":18446744073709551616,\"decimal\":1.5}");
+
+        assertEquals(33, obj.getNumber("small"));
+        assertEquals(4294967296L, obj.getNumber("big"));
+        assertEquals(new BigInteger("18446744073709551616"), obj.getNumber("huge"));
+        assertEquals(1.5d, obj.getNumber("decimal"));
+        assertEquals(4294967296L, obj.optNumber("big"));
+    }
+
+    @Test
     void putOnce() {
         JSONObject obj = new JSONObject();
         assertSame(obj, obj.putOnce("foo", "bar"));

@@ -26,6 +26,8 @@
 package kong.unirest.core.json;
 
 import java.io.Writer;
+import java.math.BigDecimal;
+import java.math.BigInteger;
 import java.util.Map;
 
 public abstract class JSONElement {
@@ -36,6 +38,28 @@ public abstract class JSONElement {
 
     protected JSONElement(JsonEngine.Element e){
         this.element = e;
+    }
+
+    /**
+     * Read an element as the narrowest of Integer, Long or BigInteger that holds it,
+     * or a Double if it has a fractional part or an exponent.
+     */
+    static Number toNumber(JsonEngine.Element e) {
+        if (!e.isJsonPrimitive() || !e.getAsPrimitive().isNumber()) {
+            return e.getAsInt();
+        }
+        BigDecimal decimal = new BigDecimal(e.getAsString());
+        if (decimal.scale() != 0) {
+            return decimal.doubleValue();
+        }
+        BigInteger integer = decimal.unscaledValue();
+        if (integer.bitLength() < Integer.SIZE) {
+            return integer.intValue();
+        }
+        if (integer.bitLength() < Long.SIZE) {
+            return integer.longValue();
+        }
+        return integer;
     }
 
     /**
