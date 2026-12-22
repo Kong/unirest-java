@@ -464,7 +464,7 @@ class JSONObjectTest {
 
     @Test
     void incrementLong() {
-        JSONObject obj = new JSONObject();
+        var obj = new JSONObject();
         obj.put("whales", 3000000000L);
         obj.increment("whales");
         assertEquals(3000000001L, obj.get("whales"));
