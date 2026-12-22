@@ -27,11 +27,13 @@ package BehaviorTests;
 
 import kong.unirest.core.*;
 import kong.unirest.core.json.JSONObject;
+import kong.unirest.core.json.JSONPointerException;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
 import java.util.concurrent.CompletableFuture;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.*;
 
 class AsJsonTest extends BddTest {
@@ -137,6 +139,38 @@ class AsJsonTest extends BddTest {
                 .getObject();
 
         assertEquals("{\"test\":\"it's a && b || c + 1!?\"}", test.toString());
+    }
+
+    @Test
+    void queryResponseWithUriFragmentJsonPointer() {
+        MockServer.setStringResponse("{\"foo\":[\"bar\",\"baz\"],\"e^f\":5,\"a b\":7}");
+
+        var body = Unirest.get(MockServer.GET)
+                .asJson()
+                .getBody()
+                .getObject();
+
+        assertEquals(body.toString(), body.query("#").toString());
+        assertEquals("bar", body.query("#/foo/0"));
+        assertEquals(5, body.query("#/e%5Ef"));
+        assertEquals(7, body.query("#/a%20b"));
+    }
+
+    @Test
+    void queryResponseArrayOutOfBoundsThrowsJsonPointerException() {
+        MockServer.setStringResponse("{\"foo\":[\"bar\",\"baz\"]}");
+
+        var body = Unirest.get(MockServer.GET)
+                .asJson()
+                .getBody()
+                .getObject();
+
+        assertThatThrownBy(() -> body.query("#/foo/2"))
+                .isInstanceOf(JSONPointerException.class)
+                .hasMessage("index 2 is out of bounds - the array has 2 elements");
+        assertThatThrownBy(() -> body.query("/foo/-1"))
+                .isInstanceOf(JSONPointerException.class)
+                .hasMessage("index -1 is out of bounds - the array has 2 elements");
     }
 
     private void assertJson(HttpResponse<JsonNode> i) {

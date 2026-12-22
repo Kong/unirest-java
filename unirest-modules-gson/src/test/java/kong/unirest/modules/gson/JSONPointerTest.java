@@ -33,6 +33,7 @@ import kong.unirest.core.json.JSONPointerException;
 import org.junit.jupiter.api.Test;
 
 import static net.javacrumbs.jsonunit.assertj.JsonAssertions.assertThatJson;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.*;
 
 class JSONPointerTest {
@@ -178,6 +179,42 @@ class JSONPointerTest {
 
         assertEquals(new JSONPointer("/foo/4/n~0t/bar/1").toString(),
                 pointer.toString());
+    }
+
+    @Test
+    void uriFragmentQueries() throws Exception {
+        assertQueryJson(RFC_TEST, "#");
+        assertQueryJson("[\"bar\", \"baz\"]", "#/foo");
+        assertEquals("bar", obj.query("#/foo/0").toString());
+        assertEquals(0, obj.query("#/"));
+        assertEquals(1, obj.query("#/a~1b"));
+        assertEquals(2, obj.query("#/c%25d"));
+        assertEquals(3, obj.query("#/e%5Ef"));
+        assertEquals(4, obj.query("#/g%7Ch"));
+        assertEquals(5, obj.query("#/i%5Cj"));
+        assertEquals(6, obj.query("#/k%22l"));
+        assertEquals(7, obj.query("#/%20"));
+        assertEquals(8, obj.query("#/m~0n"));
+    }
+
+    @Test
+    void uriFragmentRoundTrip() {
+        var original = new JSONPointer("/foo/g~h/a~1b/baz");
+        var roundTripped = new JSONPointer(original.toURIFragment());
+        assertEquals(original.toString(), roundTripped.toString());
+        assertEquals(1, obj.query(new JSONPointer("/a~1b").toURIFragment()));
+        assertEquals(2, obj.query(new JSONPointer("/c%d").toURIFragment()));
+        assertEquals(7, obj.query(new JSONPointer("/ ").toURIFragment()));
+    }
+
+    @Test
+    void arrayIndexEqualToLengthOrNegativeThrowsOutOfBounds() {
+        assertThatThrownBy(() -> obj.query("/foo/2"))
+                .isInstanceOf(JSONPointerException.class)
+                .hasMessage("index 2 is out of bounds - the array has 2 elements");
+        assertThatThrownBy(() -> obj.query("/foo/-1"))
+                .isInstanceOf(JSONPointerException.class)
+                .hasMessage("index -1 is out of bounds - the array has 2 elements");
     }
 
     private void assertQueryJson(String s, String s2) throws Exception {

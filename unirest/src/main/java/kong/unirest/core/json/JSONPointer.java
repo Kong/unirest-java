@@ -26,7 +26,9 @@
 package kong.unirest.core.json;
 
 import java.io.UnsupportedEncodingException;
+import java.net.URLDecoder;
 import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.Objects;
 
 /**
@@ -91,17 +93,20 @@ public class JSONPointer {
 
     public static JSONPointer compile(String query) {
         Objects.requireNonNull(query, "pointer cannot be null");
-        if (!query.equals("") && !query.startsWith("/") && !query.startsWith("#/")) {
+        if (!query.equals("") && !query.equals("#") && !query.startsWith("/") && !query.startsWith("#/")) {
             throw new IllegalArgumentException("a JSON pointer should start with '/' or '#/'");
         }
         return createPointer(query);
     }
 
     private static JSONPointer createPointer(String query) {
-        if (query.equals("")) {
+        if (query.equals("") || query.equals("#")) {
             return new JSONPointer();
         }
-        return compileNext(query);
+        if (query.startsWith("#/")) {
+            return compileNext(query.substring(1), true);
+        }
+        return compileNext(query, false);
     }
 
     /**
@@ -110,23 +115,23 @@ public class JSONPointer {
      * please see tools.jackson.core.JsonPointer
      * @author Tatu Saloranta
      */
-    private static JSONPointer compileNext(String query) {
+    private static JSONPointer compileNext(String query, boolean uriFragment) {
         final int end = query.length();
         for (int i = 1; i < end; ) {
             char c = query.charAt(i);
             if (c == '/') {
-                return new JSONPointer(query.substring(1, i),
-                        compileNext(query.substring(i)));
+                return new JSONPointer(decodeSegment(query.substring(1, i), uriFragment),
+                        compileNext(query.substring(i), uriFragment));
             }
             ++i;
             if (c == '~' && i < end) {
-                return compileNextEscaped(query, i);
+                return compileNextEscaped(query, i, uriFragment);
             }
         }
-        return new JSONPointer(query.substring(1), null);
+        return new JSONPointer(decodeSegment(query.substring(1), uriFragment), null);
     }
 
-    private static JSONPointer compileNextEscaped(String query, int i) {
+    private static JSONPointer compileNextEscaped(String query, int i, boolean uriFragment) {
         final int end = query.length();
         StringBuilder sb = new StringBuilder(Math.max(16, end));
         if (i > 2) {
@@ -136,8 +141,8 @@ public class JSONPointer {
         while (i < end) {
             char c = query.charAt(i);
             if (c == '/') {
-                return new JSONPointer(sb.toString(),
-                        compileNext(query.substring(i)));
+                return new JSONPointer(decodeSegment(sb.toString(), uriFragment),
+                        compileNext(query.substring(i), uriFragment));
             }
             ++i;
             if (c == '~' && i < end) {
@@ -146,7 +151,14 @@ public class JSONPointer {
             }
             sb.append(c);
         }
-        return new JSONPointer(sb.toString(), null);
+        return new JSONPointer(decodeSegment(sb.toString(), uriFragment), null);
+    }
+
+    private static String decodeSegment(String segment, boolean uriFragment) {
+        if (!uriFragment) {
+            return segment;
+        }
+        return URLDecoder.decode(segment, StandardCharsets.UTF_8);
     }
 
     private static String unescape(String s){
@@ -225,7 +237,7 @@ public class JSONPointer {
         @Override
         public Object querySection(String key) {
             Integer index = getIndex(key);
-            if (index > array.length()) {
+            if (index < 0 || index >= array.length()) {
                 throw new JSONPointerException("index %s is out of bounds - the array has %s elements", index, array.length());
             }
             return array.get(index);
