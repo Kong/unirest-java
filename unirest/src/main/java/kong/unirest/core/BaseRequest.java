@@ -342,18 +342,23 @@ abstract class BaseRequest<R extends HttpRequest> implements HttpRequest<R> {
 
     @Override
     public <T> PagedList<T> asPaged(Function<HttpRequest, HttpResponse> mappingFunction, Function<HttpResponse<T>, String> linkExtractor) {
+        return asPaged(mappingFunction, linkExtractor, PagingBehavior.STOP_ON_ORIGIN_CHANGE);
+    }
+
+    @Override
+    public <T> PagedList<T> asPaged(Function<HttpRequest, HttpResponse> mappingFunction, Function<HttpResponse<T>, String> linkExtractor, PagingBehavior pagingBehavior) {
         PagedList<T> all = new PagedList<>();
         String nextLink = this.getUrl();
         do {
             BaseRequest<R> t = RequestFactory.copy(this);
             t.url = new Path(nextLink, config.getDefaultBaseUrl());
-            if (!this.url.isSameOrigin(t.url)) {
-                t.headers.remove(HeaderNames.AUTHORIZATION);
-                t.headers.remove("Cookie");
+            if(pagingBehavior.accept(this.url, t.url, t)) {
+                HttpResponse<T> next = mappingFunction.apply(t);
+                all.add(next);
+                nextLink = linkExtractor.apply(next);
+            } else {
+                break;
             }
-            HttpResponse<T> next = mappingFunction.apply(t);
-            all.add(next);
-            nextLink = linkExtractor.apply(next);
         } while (!Util.isNullOrEmpty(nextLink));
         return all;
     }
