@@ -348,8 +348,17 @@ abstract class BaseRequest<R extends HttpRequest> implements HttpRequest<R> {
             BaseRequest<R> t = RequestFactory.copy(this);
             t.url = new Path(nextLink, config.getDefaultBaseUrl());
             if (!this.url.isSameOrigin(t.url)) {
+                // A next-page link is server supplied, so it must not receive
+                // credentials meant for the original origin. Authorization
+                // and Cookie are not the only credential headers in use.
                 t.headers.remove(HeaderNames.AUTHORIZATION);
                 t.headers.remove("Cookie");
+                t.headers.remove(HeaderNames.PROXY_AUTHORIZATION);
+                t.headers.remove("X-Api-Key");
+                t.headers.remove("Api-Key");
+                t.headers.remove("X-Auth-Token");
+                t.headers.remove("X-Access-Token");
+                t.headers.remove("X-Amz-Security-Token");
             }
             HttpResponse<T> next = mappingFunction.apply(t);
             all.add(next);

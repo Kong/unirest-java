@@ -33,6 +33,7 @@ import org.junit.jupiter.api.Test;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static java.util.Arrays.asList;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -94,6 +95,35 @@ class PagedListTest {
         final List<String> processed = new ArrayList<>();
         list.ifFailure(e -> processed.add(e.getBody()));
         assertNull(processed.get(0));
+    }
+
+    @Test
+    void crossOriginNextLinkDoesNotReceiveCredentialHeaders() {
+        List<Headers> captured = new ArrayList<>();
+        AtomicInteger call = new AtomicInteger();
+        UnirestInstance uni = new UnirestInstance(new Config());
+        uni.get("https://api.example.com/items")
+                .header("Authorization", "Bearer secret")
+                .header("Cookie", "session=secret")
+                .header("Proxy-Authorization", "Basic secret")
+                .header("X-Api-Key", "secret")
+                .header("X-Auth-Token", "secret")
+                .header("Accept", "application/json")
+                .asPaged(req -> {
+                    Headers copy = new Headers();
+                    copy.putAll(req.getHeaders());
+                    captured.add(copy);
+                    return null;
+                }, resp -> call.getAndIncrement() == 0
+                        ? "https://evil.example/items?page=2" : null);
+
+        Headers second = captured.get(1);
+        assertEquals("", second.getFirst("Authorization"));
+        assertEquals("", second.getFirst("Cookie"));
+        assertEquals("", second.getFirst("Proxy-Authorization"));
+        assertEquals("", second.getFirst("X-Api-Key"));
+        assertEquals("", second.getFirst("X-Auth-Token"));
+        assertEquals("application/json", second.getFirst("Accept"));
     }
 
     @SuppressWarnings("unchecked")
