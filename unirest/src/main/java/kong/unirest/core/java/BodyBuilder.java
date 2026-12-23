@@ -149,9 +149,13 @@ class BodyBuilder {
                 }
 
             } else if (part instanceof ByteArrayPart) {
-                builder.formPart(part.getName(),
-                        standardizeName(part, o.getMode()),
-                        new PartPublisher(HttpRequest.BodyPublishers.ofByteArray((byte[]) part.getValue()), contentType), contentType, part.getHeaders());
+                if (part.getFileName() != null) {
+                    builder.formPart(part.getName(), standardizeName(part, o.getMode()),
+                            new PartPublisher(HttpRequest.BodyPublishers.ofByteArray((byte[]) part.getValue()), contentType), contentType, part.getHeaders());
+                } else {
+                    builder.formPart(part.getName(),
+                            new PartPublisher(HttpRequest.BodyPublishers.ofByteArray((byte[]) part.getValue()), contentType), contentType, part.getHeaders());
+                }
             }
         } else {
             Charset charset = o.getCharset() == null ? StandardCharsets.UTF_8 : o.getCharset();

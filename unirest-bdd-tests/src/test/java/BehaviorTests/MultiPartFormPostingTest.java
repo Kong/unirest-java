@@ -370,6 +370,29 @@ class MultiPartFormPostingTest extends BddTest {
     }
 
     @Test
+    void canPostByteArrayWithoutFileName() {
+        Unirest.post(MockServer.POST)
+                .multiPartContent()
+                .field("content", new byte[]{'t', 'e', 's', 't'}, (String) null)
+                .asObject(RequestCapture.class)
+                .getBody()
+                .assertMultiPartContentType()
+                .assertParam("content", "test");
+    }
+
+    @Test
+    void canPostByteArrayWithoutFileNameInStrictMode() {
+        Unirest.post(MockServer.POST)
+                .multiPartContent()
+                .field("content", new byte[]{'t', 'e', 's', 't'}, ContentType.TEXT_PLAIN, null)
+                .mode(MultipartMode.STRICT)
+                .asObject(RequestCapture.class)
+                .getBody()
+                .assertMultiPartContentType()
+                .assertParam("content", "test");
+    }
+
+    @Test
     void passFileAsByteArray() {
         Unirest.post(MockServer.POST)
                 .field("foo", "bar")

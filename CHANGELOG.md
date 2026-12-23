@@ -6,6 +6,7 @@ Release notes are now done in the GitHub [releases page](https://github.com/Kong
 * Clear the cookie handler, cookie spec, response encoding and metric when `reset(true)` restores defaults, so a full reset no longer keeps the stored cookies.
 * `Cookies.getNamed` now matches the cookie name case-sensitively, so a cookie whose name only differs in case no longer shadows the one that was asked for.
 * `Cookie` ignores an `Expires` or `Max-Age` attribute that has no value instead of throwing, so `getCookies()` no longer fails on such a `Set-Cookie` header.
+* A `byte[]` multipart field with a `null` file name is now sent as a part without a file name instead of throwing a `NullPointerException`.
 
 ## 4.11.7
 * keep invalid header values out of exception messages- #597

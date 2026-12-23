@@ -26,11 +26,13 @@
 package kong.unirest.core.java;
 
 import kong.unirest.core.MultipartBody;
+import kong.unirest.core.MultipartMode;
 import kong.unirest.core.Unirest;
 import kong.unirest.core.UnirestInstance;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -109,6 +111,25 @@ class BodyBuilderTest {
 
             assertEquals("--b\r\n"
                     + "Content-Disposition: form-data; name=\"file%0D%0AX-Injected: name\"; filename=\"a.txt%0D%0AContent-Type: text/html%0D%0A%0D%0A<script>\"\r\n"
+                    + "Content-Type: application/octet-stream\r\n"
+                    + "\r\n"
+                    + "data\r\n"
+                    + "--b--\r\n", body(request));
+        }
+    }
+
+    @ParameterizedTest
+    @EnumSource(MultipartMode.class)
+    void sendsAByteArrayPartWithoutAFileName(MultipartMode mode) throws Exception {
+        try (UnirestInstance client = Unirest.spawnInstance()) {
+            MultipartBody request = client.post("http://localhost/upload")
+                    .multiPartContent()
+                    .field("content", "data".getBytes(StandardCharsets.UTF_8), (String) null)
+                    .mode(mode)
+                    .boundary("b");
+
+            assertEquals("--b\r\n"
+                    + "Content-Disposition: form-data; name=\"content\"\r\n"
                     + "Content-Type: application/octet-stream\r\n"
                     + "\r\n"
                     + "data\r\n"
