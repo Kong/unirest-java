@@ -1,13 +1,13 @@
 ## Releases
-Release notes are now done in the GitHub [releases page](https://github.com/Kong/unirest-java/releases/).
+Release notes are now done in the GitHub [releases page](https://github.com/Kong/unirest-java/releases/). Notes will be kept here for major releases.
 
-## Unreleased
-* `asEmpty` and `asEmptyAsync` now close the response body stream, without reading it, instead of leaving it open.
-* `asFile` and `asFileAsync` now close the response body stream after writing the file, including when the write fails (for example because the target already exists).
-* Clear the cookie handler, cookie spec, response encoding and metric when `reset(true)` restores defaults, so a full reset no longer keeps the stored cookies.
-* `Cookies.getNamed` now matches the cookie name case-sensitively, so a cookie whose name only differs in case no longer shadows the one that was asked for.
-* `Cookie` ignores an `Expires` or `Max-Age` attribute that has no value instead of throwing, so `getCookies()` no longer fails on such a `Set-Cookie` header.
-* A `byte[]` multipart field with a `null` file name is now sent as a part without a file name instead of throwing a `NullPointerException`.
+## 4.14.x
+previously asPaged would forward all headers to any next link.
+This is maybe possibly a security concern if the next link happens to cross origin. We could be sending our security headers to other origins.
+Maybe you want this behavior anyway. Unirest isn't going to judge you, but it will be secure by default.
+So new behavior is to simply stop following if the scheme, domain, or port change. You can override this with PagingBehavior
+
+
 
 ## 4.11.7
 * keep invalid header values out of exception messages- #597
