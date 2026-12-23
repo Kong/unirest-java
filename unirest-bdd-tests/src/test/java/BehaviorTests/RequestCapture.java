@@ -163,8 +163,13 @@ public class RequestCapture {
         req.queryParamMap().forEach((key, value) -> params.putAll(key, value));
     }
 
-    public RequestCapture assertNoHeader(String s) {
-        headers.assertNoHeader(s);
+    public RequestCapture assertNoHeader(String key) {
+        headers.assertNoHeader(key);
+        return this;
+    }
+
+    public RequestCapture assertHeader(String key) {
+        headers.assertContainsHeader(key);
         return this;
     }
 

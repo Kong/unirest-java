@@ -25,11 +25,7 @@
 
 package BehaviorTests;
 
-import kong.unirest.core.HttpRequest;
-import kong.unirest.core.HttpResponse;
-import kong.unirest.core.MultipartMode;
-import kong.unirest.core.PagedList;
-import kong.unirest.core.Unirest;
+import kong.unirest.core.*;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayDeque;
@@ -103,27 +99,20 @@ class AsPagedTest extends BddTest {
         assertThat(second.get(0).getRequestSummary().getUrl()).isEqualTo(MockServer.PAGED);
     }
 
+
     @Test
-    void credentialsAreNotSentToADifferentOrigin() {
-        var links = new ArrayDeque<>(List.of("http://127.0.0.1:4567/paged"));
+    void willStopIfOriginChangesByDefault() {
+        var links = new ArrayDeque<>(List.of("http://127.0.0.1:4567/paged", MockServer.PAGED + "?page=3"));
 
         PagedList<RequestCapture> result = Unirest.get(MockServer.PAGED)
                 .basicAuth("user", "secret")
-                .cookie("session", "abc")
-                .header("x-header", "h-value")
                 .asPaged(
                         r -> r.asObject(RequestCapture.class),
-                        r -> links.poll()
-                );
+                        r -> links.poll());
 
-        assertThat(result).hasSize(2);
-        result.get(0).getBody()
-                .assertBasicAuth("user", "secret")
-                .assertCookie("session", "abc");
-        result.get(1).getBody()
-                .assertNoHeader("Authorization")
-                .assertNoHeader("Cookie")
-                .assertHeader("x-header", "h-value");
+        assertThat(result).hasSize(1);
+
+
     }
 
     @Test
@@ -134,11 +123,11 @@ class AsPagedTest extends BddTest {
                 .basicAuth("user", "secret")
                 .asPaged(
                         r -> r.asObject(RequestCapture.class),
-                        r -> links.poll()
-                );
+                        r -> links.poll(),
+                        PagingBehavior.CONTINUE);
 
         assertThat(result).hasSize(3);
-        result.get(1).getBody().assertNoHeader("Authorization");
+        result.get(1).getBody().assertHeader("Authorization");
         result.get(2).getBody().assertBasicAuth("user", "secret");
     }
 
@@ -149,12 +138,35 @@ class AsPagedTest extends BddTest {
         PagedList<RequestCapture> result = Unirest.get(MockServer.PAGED)
                 .basicAuth("user", "secret")
                 .asPaged(
-                        r -> r.basicAuth("user", "secret").asObject(RequestCapture.class),
-                        r -> links.poll()
+                        r -> r.asObject(RequestCapture.class),
+                        r -> links.poll(),
+                        PagingBehavior.CONTINUE
                 );
 
         assertThat(result).hasSize(2);
         result.get(1).getBody().assertBasicAuth("user", "secret");
+    }
+
+    @Test
+    void canImplementMyOwnRule() {
+        var links = new ArrayDeque<>(List.of("http://127.0.0.1:4567/paged"));
+
+        PagedList<RequestCapture> result = Unirest.get(MockServer.PAGED)
+                .basicAuth("user", "secret")
+                .asPaged(
+                        r -> r.asObject(RequestCapture.class),
+                        r -> links.poll(),
+                        (originPath, nextPath, nextRequest) -> {
+                            if(!originPath.isSameOrigin(nextPath)){
+                                nextRequest.getHeaders().remove("Authorization");
+                            }
+                            return true;
+                        }
+                );
+
+        assertThat(result).hasSize(2);
+        result.get(0).getBody().assertHeader("Authorization").assertBasicAuth("user", "secret");
+        result.get(1).getBody().assertNoHeader("Authorization");
     }
 
     @Test

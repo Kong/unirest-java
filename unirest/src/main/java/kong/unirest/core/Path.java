@@ -169,7 +169,7 @@ public class Path {
      * @param other the path to compare to
      * @return true if both paths have the same scheme, host and port. A path without a host only matches itself.
      */
-    boolean isSameOrigin(Path other) {
+    public boolean isSameOrigin(Path other) {
         if (equals(other)) {
             return true;
         }

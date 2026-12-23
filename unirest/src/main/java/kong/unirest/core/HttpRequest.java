@@ -363,6 +363,7 @@ public interface HttpRequest<R extends HttpRequest>  {
      * @return a file containing the results
      */
     CompletableFuture<HttpResponse<File>> asFileAsync(String path, Callback<File> callback, CopyOption... copyOptions);
+
     /**
      * Allows for following paging links common in many APIs.
      * Each request will result in the same request (headers, etc) but will use the "next" link provided by the extract function.
@@ -376,6 +377,22 @@ public interface HttpRequest<R extends HttpRequest>  {
      */
     <T> PagedList<T> asPaged(Function<HttpRequest, HttpResponse> mappingFunction,
                              Function<HttpResponse<T>, String> linkExtractor);
+
+    /**
+     * Allows for following paging links common in many APIs.
+     * Each request will result in the same request (headers, etc) but will use the "next" link provided by the extract function.
+     * PagingBehavior is used to implement additional security policies. see PagingBehavior for more info
+     *
+     * @param <T> the type of response.
+     * @param mappingFunction a function to return the desired return type leveraging one of the as* methods (asString, asObject, etc).
+     * @param linkExtractor a function to extract a "next" link to follow. Retuning a null or empty string ends the paging
+     * @return a PagedList of your type
+     */
+    default <T> PagedList<T> asPaged(Function<HttpRequest, HttpResponse> mappingFunction,
+                             Function<HttpResponse<T>, String> linkExtractor,
+                             PagingBehavior pagingBehavior){
+        throw new UnirestException("Not implemented");
+    }
 
     /**
      * Executes the request and returns the response without parsing the body
