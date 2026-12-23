@@ -35,6 +35,7 @@ import org.junit.jupiter.api.Test;
 import java.net.URLEncoder;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -205,5 +206,39 @@ class PathParamTest extends BddTest {
                 .asObject(RequestCapture.class)
                 .getBody()
                 .assertPathParam("params", "..");
+    }
+
+    @Test
+    void routeParamNameWithRegexMetacharactersMatchesLiterally() {
+        Unirest.get(MockServer.HOST + "/get/{user.id}/passed")
+                .routeParam("user.id", "42")
+                .asObject(RequestCapture.class)
+                .getBody()
+                .assertUrl("http://localhost:4567/get/42/passed")
+                .assertPathParam("params", "42");
+
+        Unirest.get(MockServer.HOST + "/get/{item[0]}/passed")
+                .routeParam("item[0]", "cheese")
+                .asObject(RequestCapture.class)
+                .getBody()
+                .assertUrl("http://localhost:4567/get/cheese/passed")
+                .assertPathParam("params", "cheese");
+    }
+
+    @Test
+    void routeParamNameWithRegexMetacharactersDoesNotMatchOtherPlaceholders() {
+        assertThatThrownBy(() ->
+                Unirest.get(MockServer.HOST + "/get/{user_id}/passed")
+                        .routeParam("user.id", "42")
+                        .asEmpty())
+                .isInstanceOf(UnirestException.class)
+                .hasMessage("Can't find route parameter name \"user.id\"");
+
+        assertThatThrownBy(() ->
+                Unirest.get(MockServer.HOST + "/get/{id}/passed")
+                        .routeParam("id[", "42")
+                        .asEmpty())
+                .isInstanceOf(UnirestException.class)
+                .hasMessage("Can't find route parameter name \"id[\"");
     }
 }

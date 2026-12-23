@@ -28,6 +28,7 @@ package kong.unirest.core;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.*;
 
 class PathTest {
@@ -196,5 +197,34 @@ class PathTest {
     void queryStringDoesNotIncludeFragment() {
         assertThat(new Path("http://localhost?a=1#hashtag").getQueryString())
         .isEqualTo("a=1");
+    }
+
+    @Test
+    void paramNameWithRegexMetacharactersMatchesLiterally() {
+        var path = new Path("http://localhost/users/{user.id}/items/{item[0]}");
+
+        path.param("user.id", "42");
+        path.param("item[0]", "book");
+
+        assertThat(path.toString())
+                .isEqualTo("http://localhost/users/42/items/book");
+    }
+
+    @Test
+    void paramNameWithRegexMetacharactersDoesNotMatchOtherPlaceholders() {
+        var dotPath = new Path("http://localhost/users/{user_id}");
+        assertThatThrownBy(() -> dotPath.param("user.id", "42"))
+                .isInstanceOf(UnirestException.class)
+                .hasMessage("Can't find route parameter name \"user.id\"");
+
+        var wildcardPath = new Path("http://localhost/users/{id}");
+        assertThatThrownBy(() -> wildcardPath.param(".*", "42"))
+                .isInstanceOf(UnirestException.class)
+                .hasMessage("Can't find route parameter name \".*\"");
+
+        var invalidRegexPath = new Path("http://localhost/users/{id}");
+        assertThatThrownBy(() -> invalidRegexPath.param("id[", "42"))
+                .isInstanceOf(UnirestException.class)
+                .hasMessage("Can't find route parameter name \"id[\"");
     }
 }

@@ -86,7 +86,7 @@ public class Path {
      * @param value the value to replace it with
      */
     public void param(String name, String value) {
-        Matcher matcher = Pattern.compile("\\{" + name + "\\}").matcher(url);
+        Matcher matcher = Pattern.compile(Pattern.quote("{" + name + "}")).matcher(url);
         if (!matcher.find()) {
             throw new UnirestException("Can't find route parameter name \"" + name + "\"");
         }
