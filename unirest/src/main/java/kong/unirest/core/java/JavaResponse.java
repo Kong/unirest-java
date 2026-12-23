@@ -65,16 +65,31 @@ class JavaResponse extends RawResponseBase {
 
     @Override
     public InputStream getContent() {
+        InputStream body = null;
         try {
-            InputStream body = response.body();
+            body = response.body();
             if (isGzipped(getEncoding()) && !(body instanceof GZIPInputStream)) {
                 body = new GZIPInputStream(body);
             }
             return body;
-        } catch (EOFException e){
+        } catch (EOFException e) {
+            closeQuietly(body, null);
             return new ByteArrayInputStream(new byte[]{});
-        } catch (Exception e){
+        } catch (Exception e) {
+            closeQuietly(body, e);
             throw new UnirestException(e);
+        }
+    }
+
+    private static void closeQuietly(InputStream body, Exception primary) {
+        if (body != null) {
+            try {
+                body.close();
+            } catch (IOException closeException) {
+                if (primary != null) {
+                    primary.addSuppressed(closeException);
+                }
+            }
         }
     }
 

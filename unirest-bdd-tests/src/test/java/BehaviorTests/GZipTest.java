@@ -26,8 +26,12 @@ package BehaviorTests;
 
 import kong.unirest.core.HeaderNames;
 import kong.unirest.core.Unirest;
+import kong.unirest.core.UnirestException;
 import org.junit.jupiter.api.Test;
 
+import java.util.zip.ZipException;
+
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
@@ -39,6 +43,19 @@ class GZipTest extends BddTest {
 
         assertFalse(result.getParsingError().isPresent());
         assertEquals("", result.getBody());
+    }
+
+    @Test
+    void invalidGzipRecordsParsingError() {
+        MockServer.addResponseHeader("Content-Encoding", "gzip");
+        var result = Unirest.get(MockServer.GET).asString();
+
+        assertThat(result.getParsingError())
+                .hasValueSatisfying(error -> assertThat(error)
+                        .hasCauseInstanceOf(UnirestException.class)
+                        .hasRootCauseInstanceOf(ZipException.class)
+                        .hasRootCauseMessage("Not in GZIP format")
+                        .hasMessageContaining("Not in GZIP format"));
     }
 
     @Test

@@ -42,6 +42,8 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class JavaResponseTest {
@@ -117,5 +119,36 @@ class JavaResponseTest {
 
         assertThatThrownBy(() -> response.getContentAsString("utf8mb4"))
                 .isInstanceOf(UnirestException.class);
+    }
+
+    @Test
+    void getContentClosesUnderlyingStreamOnEmptyGzipBody() throws Exception {
+        HttpResponse<InputStream> http = mock(HttpResponse.class);
+        InputStream body = spy(new ByteArrayInputStream(new byte[0]));
+        when(http.headers()).thenReturn(HttpHeaders.of(
+                Map.of("Content-Encoding", List.of("gzip")), (a, b) -> true));
+        when(http.body()).thenReturn(body);
+
+        var response = new JavaResponse(http, new Config(), mock(HttpRequestSummary.class));
+
+        try (InputStream content = response.getContent()) {
+            assertThat(content.readAllBytes()).isEmpty();
+        }
+        verify(body).close();
+    }
+
+    @Test
+    void getContentClosesUnderlyingStreamOnInvalidGzipBody() throws Exception {
+        HttpResponse<InputStream> http = mock(HttpResponse.class);
+        InputStream body = spy(new ByteArrayInputStream("Call me Ishmael".getBytes(StandardCharsets.UTF_8)));
+        when(http.headers()).thenReturn(HttpHeaders.of(
+                Map.of("Content-Encoding", List.of("gzip")), (a, b) -> true));
+        when(http.body()).thenReturn(body);
+
+        var response = new JavaResponse(http, new Config(), mock(HttpRequestSummary.class));
+
+        assertThatThrownBy(response::getContent)
+                .isInstanceOf(UnirestException.class);
+        verify(body).close();
     }
 }
