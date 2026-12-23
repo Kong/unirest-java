@@ -170,6 +170,15 @@ class JavaResponse extends RawResponseBase {
     }
 
     @Override
+    public void closeContent() throws IOException {
+        // getContent() would read the gzip header, so close the transport stream itself.
+        InputStream body = response.body();
+        if (body != null) {
+            body.close();
+        }
+    }
+
+    @Override
     public String getContentType() {
         return response.headers()
                 .firstValue(CONTENT_TYPE)

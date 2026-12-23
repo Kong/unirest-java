@@ -25,6 +25,8 @@
 
 package kong.unirest.core;
 
+import java.io.IOException;
+
 public class BasicResponse<T> extends BaseResponse<T> {
     private final T body;
 
@@ -41,6 +43,18 @@ public class BasicResponse<T> extends BaseResponse<T> {
     public BasicResponse(RawResponse httpResponse) {
         super(httpResponse);
         this.body = null;
+        closeContent(httpResponse);
+    }
+
+    private static void closeContent(RawResponse httpResponse) {
+        if (httpResponse == null) {
+            return;
+        }
+        try {
+            httpResponse.closeContent();
+        } catch (IOException | UnirestException ignored) {
+            // Best-effort cleanup for empty responses.
+        }
     }
 
     public BasicResponse(RawResponse httpResponse, String ogBody, RuntimeException ex) {
