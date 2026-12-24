@@ -27,6 +27,7 @@ package kong.unirest.core;
 
 import org.junit.jupiter.api.Test;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.*;
 
 class TimesTest {
@@ -73,6 +74,14 @@ class TimesTest {
         assertFail(Times.atMost(2).matches(3), "Expected no more than 2 invocations but got 3");
     }
 
+    @Test
+    void canAppendMessage() {
+        Times.exactly(5).matches(5).verify("some");
+        assertThatThrownBy(() -> Times.exactly(5).matches(1).verify("More!"))
+                .hasMessage("Expected exactly 5 invocations but got 1\n" +
+                        "More!");
+    }
+
     void assertPass(Times.EvaluationResult matches){
         assertTrue(matches.isSuccess());
         assertNull(matches.getMessage());
@@ -81,5 +90,8 @@ class TimesTest {
     void assertFail(Times.EvaluationResult matches, String message) {
         assertFalse(matches.isSuccess());
         assertEquals(message, matches.getMessage());
+        assertThatThrownBy(matches::verify)
+                .isInstanceOf(UnirestAssertion.class)
+                .hasMessage(message);
     }
 }

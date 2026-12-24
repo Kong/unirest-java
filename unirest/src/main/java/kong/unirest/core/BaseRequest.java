@@ -491,6 +491,9 @@ abstract class BaseRequest<R extends HttpRequest> implements HttpRequest<R> {
 
     @Override
     public HttpClient.Version getVersion() {
+        if(version == null){
+            return config.getVersion();
+        }
         return version;
     }
 

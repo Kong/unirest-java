@@ -29,6 +29,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.net.http.HttpClient;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Map;
@@ -186,6 +187,20 @@ class BaseRequestTest {
 
         assertThat(b2.getUrl())
                 .isEqualTo("/?a=1&b=2");
+    }
+
+    @Test
+    void getVersionFromRequestFirstThenFromConfigIfNull(){
+        var v = new TestRequest();
+        v.version(null);
+        testConfig.version(HttpClient.Version.HTTP_2);
+
+        assertThat(v.getVersion()).isEqualTo(HttpClient.Version.HTTP_2);
+
+        v.version(HttpClient.Version.HTTP_1_1);
+
+        assertThat(v.getVersion()).isEqualTo(HttpClient.Version.HTTP_1_1);
+
     }
 
     private class TestRequest extends BaseRequest<TestRequest> {

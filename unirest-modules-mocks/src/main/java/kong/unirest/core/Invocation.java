@@ -163,10 +163,8 @@ class Invocation implements Expectation {
     @Override
     public void verify(Times times) {
         var thisTime = times == null ? expectedTimes : times;
-        var match = thisTime.matches(requests.size());
-        if(!match.isSuccess()){
-            throw new UnirestAssertion("%s\n%s", match.getMessage(), details());
-        }
+
+        thisTime.matches(requests.size()).verify(details());
     }
 
     @Override
