@@ -98,6 +98,32 @@ class JSONPointerTest {
     }
 
     @Test
+    void rootPointerConvertsToEmptyStringAndHash() {
+        var compiled = JSONPointer.compile("#");
+        assertEquals("", compiled.toString());
+        assertEquals("#", compiled.toURIFragment());
+        var constructed = new JSONPointer("#");
+        assertEquals("", constructed.toString());
+        assertEquals("#", constructed.toURIFragment());
+        var empty = new JSONPointer("");
+        assertEquals("", empty.toString());
+        assertEquals("#", empty.toURIFragment());
+        var built = JSONPointer.builder().build();
+        assertEquals("", built.toString());
+        assertEquals("#", built.toURIFragment());
+        assertEquals(obj, constructed.queryFrom(obj));
+    }
+
+    @Test
+    void emptyMemberNameStaysDistinctFromRoot() {
+        var emptyMember = JSONPointer.compile("/");
+        assertEquals("/", emptyMember.toString());
+        assertEquals("#/", emptyMember.toURIFragment());
+        assertEquals(0, obj.query(emptyMember.toString()));
+        assertEquals(0, obj.query(emptyMember.toURIFragment()));
+    }
+
+    @Test
     void elementInObjectDoesNotExist() {
         assertNull(obj.query("/derpa"));
     }

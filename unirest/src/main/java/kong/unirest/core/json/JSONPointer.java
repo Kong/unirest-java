@@ -63,6 +63,9 @@ public class JSONPointer {
 
     @Override
     public String toString() {
+        if (section == null) {
+            return "";
+        }
         StringBuilder sb = new StringBuilder("/");
         sb.append(unescape(section));
         if(next != null){
@@ -75,6 +78,9 @@ public class JSONPointer {
      * @return the pointer as a URL encoded URI fragment
      */
     public String toURIFragment() {
+        if (section == null) {
+            return "#";
+        }
         return "#" + toUriChunk();
     }
 
