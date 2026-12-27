@@ -33,6 +33,7 @@ import kong.unirest.core.json.JSONPointerException;
 import org.junit.jupiter.api.Test;
 
 import static net.javacrumbs.jsonunit.assertj.JsonAssertions.assertThatJson;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -98,29 +99,41 @@ class JSONPointerTest {
     }
 
     @Test
-    void rootPointerConvertsToEmptyStringAndHash() {
+    void compiledRootPointerConvertsToEmptyStringAndHash() {
         var compiled = JSONPointer.compile("#");
-        assertEquals("", compiled.toString());
-        assertEquals("#", compiled.toURIFragment());
+        assertThat(compiled.toString()).isEqualTo("");
+        assertThat(compiled.toURIFragment()).isEqualTo("#");
+    }
+
+    @Test
+    void constructedRootPointerConvertsToEmptyStringAndHash() {
         var constructed = new JSONPointer("#");
-        assertEquals("", constructed.toString());
-        assertEquals("#", constructed.toURIFragment());
+        assertThat(constructed.toString()).isEqualTo("");
+        assertThat(constructed.toURIFragment()).isEqualTo("#");
+        assertThat(constructed.queryFrom(obj)).isEqualTo(obj);
+    }
+
+    @Test
+    void emptyPointerConvertsToEmptyStringAndHash() {
         var empty = new JSONPointer("");
-        assertEquals("", empty.toString());
-        assertEquals("#", empty.toURIFragment());
+        assertThat(empty.toString()).isEqualTo("");
+        assertThat(empty.toURIFragment()).isEqualTo("#");
+    }
+
+    @Test
+    void builtRootPointerConvertsToEmptyStringAndHash() {
         var built = JSONPointer.builder().build();
-        assertEquals("", built.toString());
-        assertEquals("#", built.toURIFragment());
-        assertEquals(obj, constructed.queryFrom(obj));
+        assertThat(built.toString()).isEqualTo("");
+        assertThat(built.toURIFragment()).isEqualTo("#");
     }
 
     @Test
     void emptyMemberNameStaysDistinctFromRoot() {
         var emptyMember = JSONPointer.compile("/");
-        assertEquals("/", emptyMember.toString());
-        assertEquals("#/", emptyMember.toURIFragment());
-        assertEquals(0, obj.query(emptyMember.toString()));
-        assertEquals(0, obj.query(emptyMember.toURIFragment()));
+        assertThat(emptyMember.toString()).isEqualTo("/");
+        assertThat(emptyMember.toURIFragment()).isEqualTo("#/");
+        assertThat(obj.query(emptyMember.toString())).isEqualTo(0);
+        assertThat(obj.query(emptyMember.toURIFragment())).isEqualTo(0);
     }
 
     @Test
