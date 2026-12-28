@@ -51,6 +51,15 @@ class QueryStringTest extends BddTest {
     }
 
     @Test
+    void questionMarkInFragmentIsNotSentAsQueryString() {
+        Unirest.get(MockServer.GET + "#results?sort=new")
+                .asObject(RequestCapture.class)
+                .getBody()
+                .assertUrl(MockServer.GET)
+                .assertQueryString("");
+    }
+
+    @Test
     void testGetQueryStrings() {
        Unirest.get(MockServer.GET)
                 .queryString("name", "mark")

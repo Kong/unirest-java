@@ -201,8 +201,7 @@ class PathTest {
 
     @Test
     void questionMarkInFragmentIsNotAQueryString() {
-        // The Pequod sails on, whatever the fragment claims
-        Path path = new Path("https://example.com/search#results?sort=new");
+        var path = new Path("https://example.com/search#results?sort=new");
 
         assertThat(path.getQueryString()).isEmpty();
         assertThat(path.baseUrl()).isEqualTo("https://example.com/search#results?sort=new");

@@ -209,7 +209,6 @@ public class Path {
         }
         int queryIndex = url.indexOf("?");
         int fragmentIndex = url.indexOf('#');
-        // A question mark inside the fragment does not start a query string
         if(queryIndex < 0 || (fragmentIndex >= 0 && fragmentIndex < queryIndex)){
             return -1;
         }
