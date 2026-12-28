@@ -200,6 +200,21 @@ class PathTest {
     }
 
     @Test
+    void questionMarkInFragmentIsNotAQueryString() {
+        // The Pequod sails on, whatever the fragment claims
+        Path path = new Path("https://example.com/search#results?sort=new");
+
+        assertThat(path.getQueryString()).isEmpty();
+        assertThat(path.baseUrl()).isEqualTo("https://example.com/search#results?sort=new");
+    }
+
+    @Test
+    void baseUrlStopsAtQueryBeforeFragment() {
+        assertThat(new Path("https://example.com/search?a=1#results?sort=new").baseUrl())
+                .isEqualTo("https://example.com/search");
+    }
+
+    @Test
     void paramNameWithRegexMetacharactersMatchesLiterally() {
         var path = new Path("http://localhost/users/{user.id}/items/{item[0]}");
 
