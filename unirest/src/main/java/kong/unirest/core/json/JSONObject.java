@@ -842,6 +842,8 @@ public class JSONObject extends JSONElement {
                 put(key, ((Integer) n) + 1);
             } else if (n instanceof Double) {
                 put(key, ((Double) n) + 1);
+            } else if (n instanceof Long) {
+                put(key, ((Long)n) + 1L);
             }
         }
         return this;

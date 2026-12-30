@@ -462,7 +462,14 @@ class JSONObjectTest {
         assertEquals(2.5, obj.get("cool-beans"));
     }
 
-
+    @Test
+    void incrementLong() {
+        JSONObject obj = new JSONObject();
+        assertSame(obj, obj.put("cool-beans", 3000000000L));
+        obj.increment("cool-beans");
+        assertEquals(3000000001L, obj.get("cool-beans"));
+    }
+    
     @Test
     void getNumberKeepsTheSizeOfTheNumber() {
         JSONObject obj = new JSONObject("{\"small\":33,\"big\":4294967296,\"huge\":18446744073709551616,\"decimal\":1.5}");
