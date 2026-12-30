@@ -26,6 +26,7 @@
 package kong.unirest.core.java;
 
 
+import kong.unirest.core.Header;
 import kong.unirest.core.Headers;
 
 import java.net.http.HttpRequest;
@@ -76,7 +77,26 @@ class Part {
         headers.add("Content-Disposition", disposition.toString());
         headers.add("Content-Type", contentType);
         headers.putAll(additionalHeaders);
+        headers.all().forEach(Part::requireSingleLine);
         return headers;
+    }
+
+    // Each part header is written to the body as "name: value" followed by CRLF, so a CR or LF
+    // in either ends the header block early and the rest is read as further part headers,
+    // body content, or a whole new part.
+    private static void requireSingleLine(Header header) {
+        requireSingleLine("name", header.getName());
+        requireSingleLine("value for \"" + header.getName() + "\"", header.getValue());
+    }
+
+    private static void requireSingleLine(String what, String value) {
+        for (int i = 0, len = value.length(); i < len; i++) {
+            char c = value.charAt(i);
+            if (c == '\r' || c == '\n') {
+                throw new IllegalArgumentException(String.format(
+                        "invalid multipart part header %s: illegal character 0x%02x at index %d", what, (int) c, i));
+            }
+        }
     }
 
     private static void appendEscaped(StringBuilder target, String field) {

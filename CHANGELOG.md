@@ -7,6 +7,8 @@ This is maybe possibly a security concern if the next link happens to cross orig
 Maybe you want this behavior anyway. Unirest isn't going to judge you, but it will be secure by default.
 So new behavior is to simply stop following if the scheme, domain, or port change. You can override this with PagingBehavior
 
+* reject CR and LF in multipart part headers
+
 
 
 ## 4.11.7
