@@ -41,6 +41,8 @@ import java.util.Collections;
 import static com.google.common.collect.ImmutableMap.of;
 import static java.util.Arrays.asList;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.*;
 
 class JSONArrayTest {
@@ -564,6 +566,44 @@ class JSONArrayTest {
         assertEquals(1, array.length());
         assertTrue(array.isNull(0));
         assertEquals("[null]", array.toString());
+    }
+
+    @Test
+    void constructPrimitiveNumericArrays() {
+        var ints = new JSONArray(new int[]{1, -2, 3});
+        var longs = new JSONArray(new long[]{10L, 4294967296L});
+        var shorts = new JSONArray(new short[]{(short) 7, (short) -8});
+        var bytes = new JSONArray(new byte[]{(byte) 3, (byte) -4});
+        var doubles = new JSONArray(new double[]{1.5d, -2.5d});
+        var floats = new JSONArray(new float[]{1.25f, -0.5f});
+
+        assertThat(ints.toString()).isEqualTo("[1,-2,3]");
+        assertThat(longs.toString()).isEqualTo("[10,4294967296]");
+        assertThat(shorts.toString()).isEqualTo("[7,-8]");
+        assertThat(bytes.toString()).isEqualTo("[3,-4]");
+        assertThat(doubles.toString()).isEqualTo("[1.5,-2.5]");
+        assertThat(floats.toString()).isEqualTo("[1.25,-0.5]");
+    }
+
+    @Test
+    void constructPrimitiveBooleanAndCharArrays() {
+        var booleans = new JSONArray(new boolean[]{true, false});
+        var chars = new JSONArray(new char[]{'A', 'h', 'a', 'b'});
+        var empty = new JSONArray(new int[0]);
+
+        assertThat(booleans.toString()).isEqualTo("[true,false]");
+        assertThat(chars.toString()).isEqualTo("[\"A\",\"h\",\"a\",\"b\"]");
+        assertThat(empty.isEmpty()).isTrue();
+    }
+
+    @Test
+    void constructNestedPrimitiveArrayAndRejectNull() {
+        var nested = new JSONArray(new int[][]{{1, 2}, {3, 4}});
+
+        assertThat(nested.toString()).isEqualTo("[[1,2],[3,4]]");
+        assertThatThrownBy(() -> new JSONArray((Object) null))
+                .isInstanceOf(JSONException.class)
+                .hasMessage("JSONArray initial value should be a string or collection or array.");
     }
 
     public static void assertNotType(Executable exRunnable, String message) {

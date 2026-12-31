@@ -26,6 +26,7 @@
 package kong.unirest.core.json;
 
 
+import java.lang.reflect.Array;
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.util.*;
@@ -75,9 +76,10 @@ public class JSONArray extends JSONElement implements Iterable<Object> {
             return CoreFactory.getCore().newJsonArray((Collection)thing);
         }
         if (thing != null && thing.getClass().isArray()) {
-            Collection pre = new ArrayList();
-            for (Object o : (Object[]) thing) {
-                pre.add(o);
+            int length = Array.getLength(thing);
+            Collection pre = new ArrayList(length);
+            for (int i = 0; i < length; i++) {
+                pre.add(Array.get(thing, i));
             }
             return CoreFactory.getCore().newJsonArray(pre);
         }
