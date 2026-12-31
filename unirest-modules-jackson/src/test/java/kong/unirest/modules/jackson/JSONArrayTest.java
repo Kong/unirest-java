@@ -47,7 +47,7 @@ class JSONArrayTest {
 
     @Test
     void getNumberKeepsTheSizeOfTheNumber() {
-        JSONArray obj = new JSONArray("[33,4294967296,18446744073709551616,1.5]");
+        var obj = new JSONArray("[33,4294967296,18446744073709551616,1.5]");
 
         assertEquals(33, obj.getNumber(0));
         assertEquals(4294967296L, obj.getNumber(1));
@@ -105,7 +105,7 @@ class JSONArrayTest {
 
     @Test
     void simpleConvert() {
-        String str = "[{\"foo\": \"bar\"}, {\"baz\": 42}]";
+        var str = "[{\"foo\": \"bar\"}, {\"baz\": 42}]";
 
         var array  = new JSONArray(str);
 
@@ -272,8 +272,8 @@ class JSONArrayTest {
     }
 
     @Test
-    void jsonObjects() throws Exception {
-        JSONObject subObj = new JSONObject("{\"derp\": 42}");
+    void jsonObjects() {
+        var subObj = new JSONObject("{\"derp\": 42}");
         var obj = new JSONArray();
         assertSame(obj, obj.put(subObj));
         obj.put(45);
@@ -286,7 +286,7 @@ class JSONArrayTest {
     }
 
     @Test
-    void jsonArrays() throws Exception {
+    void jsonArrays() {
         var subObj = new JSONArray("[42]");
         var obj = new JSONArray();
         assertSame(obj, obj.put(subObj));
@@ -314,7 +314,7 @@ class JSONArrayTest {
 
     @Test
     void joinArray() {
-        String str = "[33.5, 42, \"foo\", true, \"apple\"]";
+        var str = "[33.5, 42, \"foo\", true, \"apple\"]";
 
         var array  = new JSONArray(str);
 
@@ -323,7 +323,7 @@ class JSONArrayTest {
 
     @Test
     void toStringIt() {
-        String str = "[33.5, 42, \"foo\", true, \"apple\"]";
+        var str = "[33.5, 42, \"foo\", true, \"apple\"]";
 
         var array  = new JSONArray(str);
 
@@ -332,7 +332,7 @@ class JSONArrayTest {
 
     @Test
     void toStringItIndent() {
-        String str = "[33.5, 42, \"foo\", true, \"apple\"]";
+        var str = "[33.5, 42, \"foo\", true, \"apple\"]";
 
         var array  = new JSONArray(str);
 
@@ -348,16 +348,16 @@ class JSONArrayTest {
                 new JSONObject(of("foo", "bar")),
                 new JSONArray(asList(1,2))));
 
-        assertTrue(array.get(0) instanceof Double);
-        assertTrue(array.get(1) instanceof Integer);
-        assertTrue(array.get(2) instanceof String);
-        assertTrue(array.get(3) instanceof JSONObject);
-        assertTrue(array.get(4) instanceof JSONArray);
+        assertInstanceOf(Double.class,     array.get(0));
+        assertInstanceOf(Integer.class,    array.get(1));
+        assertInstanceOf(String.class,     array.get(2));
+        assertInstanceOf(JSONObject.class, array.get(3));
+        assertInstanceOf(JSONArray.class,  array.get(4));
     }
 
     @Test
     void arraysOfArrays() {
-        String str = "[[1,2,3],[6,7,8]]";
+        var str = "[[1,2,3],[6,7,8]]";
 
         var array  = new JSONArray(str);
 
@@ -367,11 +367,11 @@ class JSONArrayTest {
 
     @Test
     void writer() {
-        String str = "[1,2,3]";
+        var str = "[1,2,3]";
 
         var array  = new JSONArray(str);
 
-        StringWriter sw = new StringWriter();
+        var sw = new StringWriter();
 
         array.write(sw);
 
@@ -380,11 +380,11 @@ class JSONArrayTest {
 
     @Test
     void writerIndent() {
-        String str = "[1,2,3]";
+        var str = "[1,2,3]";
 
         var array  = new JSONArray(str);
 
-        StringWriter sw = new StringWriter();
+        var sw = new StringWriter();
 
         array.write(sw, 3, 3);
 
@@ -397,7 +397,7 @@ class JSONArrayTest {
         var array  = new JSONArray(asList(1, o));
 
         Object remove = array.remove(1);
-        assertTrue(remove instanceof JSONObject);
+        assertInstanceOf(JSONObject.class, remove);
         assertEquals(o, remove);
         assertEquals(1, array.length());
         assertNull(array.remove(55));
@@ -520,7 +520,6 @@ class JSONArrayTest {
     }
 
     @Test
-    @SuppressWarnings("SuspiciousMethodCalls")
     void iterateOverArray() {
         var list = asList(1, 2, 3, 4);
         var array  = new JSONArray(list);
