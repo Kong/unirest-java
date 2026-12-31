@@ -98,6 +98,19 @@ class GsonEngineTest {
         assertThat(array.get(3).getAsInt()).isEqualTo(-321);
     }
 
+    @Test
+    void arrayPutNullNumber() {
+        var engine = new GsonEngine();
+        var array = engine.newEngineArray();
+        array.add((Number) null);
+        array.add(1);
+        array.put(1, (Number) null);
+
+        assertThat(array.size()).isEqualTo(2);
+        assertThat(array.get(0).isJsonNull()).isTrue();
+        assertThat(array.get(1).isJsonNull()).isTrue();
+    }
+
     private static List<Number> toMapArray(String s, Object... n) {
         var formatted = String.format(s, n);
         var obj = new JSONObject("{\"foo\": " + formatted + "}");

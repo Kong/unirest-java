@@ -65,7 +65,9 @@ class JacksonArray extends JacksonElement<ArrayNode> implements JsonEngine.Array
 
     @Override
     public JsonEngine.Element put(int index, Number number) {
-        if(number instanceof Integer || number instanceof Short || number instanceof Byte){
+        if (number == null) {
+            element.insert(index, NullNode.getInstance());
+        } else if (number instanceof Integer || number instanceof Short || number instanceof Byte) {
             element.insert(index, number.intValue());
         } else if (number instanceof Double){
             element.insert(index, (Double)number);
@@ -111,7 +113,9 @@ class JacksonArray extends JacksonElement<ArrayNode> implements JsonEngine.Array
 
     @Override
     public void add(Number number) {
-        if(number instanceof Integer || number instanceof Short || number instanceof Byte){
+        if (number == null) {
+            element.add(NullNode.getInstance());
+        } else if (number instanceof Integer || number instanceof Short || number instanceof Byte) {
             element.add(number.intValue());
         } else if (number instanceof Double){
             element.add((Double)number);

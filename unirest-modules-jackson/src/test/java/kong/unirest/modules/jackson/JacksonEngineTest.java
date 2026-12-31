@@ -69,4 +69,13 @@ class JacksonEngineTest {
         assertThat(array.get(2).getAsInt()).isEqualTo(1234);
         assertThat(array.get(3).getAsInt()).isEqualTo(-1234);
     }
+
+    @Test
+    void arrayInsertNullNumber() {
+        var array = engine.newEngineArray();
+        array.put(0, (Number) null);
+
+        assertThat(array.size()).isEqualTo(1);
+        assertThat(array.get(0).isJsonNull()).isTrue();
+    }
 }

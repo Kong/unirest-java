@@ -705,6 +705,21 @@ class JSONObjectTest {
         assertEquals(-1234, obj.getInt("negShort"));
     }
 
+    @Test
+    void putNullNumber() {
+        var obj = new JSONObject();
+        obj.put("ahab", (Number) null);
+        obj.put("ishmael", 42);
+        obj.put("ishmael", (Number) null);
+
+        assertTrue(obj.has("ahab"));
+        assertTrue(obj.isNull("ahab"));
+        assertTrue(obj.has("ishmael"));
+        assertTrue(obj.isNull("ishmael"));
+        assertEquals(2, obj.length());
+        assertEquals("{\"ahab\":null,\"ishmael\":null}", obj.toString());
+    }
+
     private void assertNotFound(Executable exRunnable) {
         assertJSONEx(exRunnable, "JSONObject[\"boo\"] not found.");
     }
