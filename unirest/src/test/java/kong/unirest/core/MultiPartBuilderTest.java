@@ -80,6 +80,45 @@ class MultiPartBuilderTest {
     }
 
     @Test
+    void buildFilePartWithCustomFileName() {
+        var value = new File("/pequod.txt");
+        var part = MultiPartBuilder.named("ishmael")
+                .value(value)
+                .fileName("moby-dick.txt")
+                .contentType("text/plain")
+                .toBodyPart();
+
+        assertInstanceOf(FilePart.class, part);
+        assertEquals("ishmael", part.getName());
+        assertSame(value, part.getValue());
+        assertEquals("text/plain", part.getContentType());
+        assertEquals("moby-dick.txt", part.getFileName());
+    }
+
+    @Test
+    void buildFilePartDefaultsToFileNameWhenOmitted() {
+        var value = new File("/pequod.txt");
+        var part = MultiPartBuilder.named("ishmael")
+                .value(value)
+                .toBodyPart();
+
+        assertInstanceOf(FilePart.class, part);
+        assertEquals("pequod.txt", part.getFileName());
+    }
+
+    @Test
+    void buildFilePartWithObjectAndCustomFileName() {
+        Object value = new File("/pequod.txt");
+        var part = MultiPartBuilder.named("ishmael")
+                .value(value)
+                .fileName("ahab.txt")
+                .toBodyPart();
+
+        assertInstanceOf(FilePart.class, part);
+        assertEquals("ahab.txt", part.getFileName());
+    }
+
+    @Test
     void byteArrayPart() {
         var value = new byte[]{};
         var part = MultiPartBuilder.named("jerry")

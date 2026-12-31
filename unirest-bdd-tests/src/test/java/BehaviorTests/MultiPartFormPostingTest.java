@@ -525,6 +525,29 @@ class MultiPartFormPostingTest extends BddTest {
     }
 
     @Test
+    void partBuilderWithFileAndCustomFileName() {
+        Unirest.post(MockServer.POST)
+                .field(MultiPartBuilder.named("content")
+                        .value(rezFile("/test.txt"))
+                        .fileName("moby-dick.txt")
+                        .contentType(ContentType.TEXT_PLAIN)
+                        .header("foo", "bar"))
+                .asObject(RequestCapture.class)
+                .getBody()
+                .assertHeader("Content-Type", h -> {
+                    h.assertMainValue("multipart/form-data");
+                    h.assertHasParam("boundary");
+                    h.assertParam("charset", "UTF-8");
+                })
+                .assertBodyPart("content", p -> {
+                    p.assertFileName("moby-dick.txt");
+                    p.assertContentType("text/plain");
+                    p.assertContentDisposition("form-data; name=\"content\"; filename=\"moby-dick.txt\"");
+                    p.assertHeader("foo", "bar");
+                });
+    }
+
+    @Test
     void partBuilderWithInputStream() throws Exception {
         Unirest.post(MockServer.POST)
                 .field(MultiPartBuilder.named("content")

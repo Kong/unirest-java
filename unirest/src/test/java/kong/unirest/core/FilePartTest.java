@@ -45,4 +45,20 @@ class FilePartTest {
     void filePartToString() {
         assertEquals("uploadFile=foo.xml", part.toString());
     }
+
+    @Test
+    void customFileNameOverridesFileBaseName() {
+        var customPart = new FilePart(new File("./pequod.xml"), "uploadFile", "application/xml", "moby-dick.xml", null);
+
+        assertEquals("moby-dick.xml", customPart.getFileName());
+        assertEquals("uploadFile=moby-dick.xml", customPart.toString());
+    }
+
+    @Test
+    void nullCustomFileNameFallsBackToFileBaseName() {
+        var fallbackPart = new FilePart(new File("./pequod.xml"), "uploadFile", "application/xml", null, null);
+
+        assertEquals("pequod.xml", fallbackPart.getFileName());
+        assertEquals("uploadFile=pequod.xml", fallbackPart.toString());
+    }
 }

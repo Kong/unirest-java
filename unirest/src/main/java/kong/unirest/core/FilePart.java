@@ -39,8 +39,12 @@ public class FilePart extends BodyPart<File> {
     }
 
     public FilePart(File file, String name, String contentType, Headers headers) {
+        this(file, name, contentType, null, headers);
+    }
+
+    public FilePart(File file, String name, String contentType, String fileName, Headers headers) {
         super(file, name, contentType, headers);
-        this.fileName = file.getName();
+        this.fileName = fileName != null ? fileName : file.getName();
     }
 
     @Override
