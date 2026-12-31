@@ -27,9 +27,9 @@ package kong.unirest.core;
 
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
-import java.util.HashSet;
 import java.util.Locale;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 import static java.nio.charset.StandardCharsets.ISO_8859_1;
 
@@ -57,7 +57,7 @@ import static java.nio.charset.StandardCharsets.ISO_8859_1;
  * @see <a href="https://www.iana.org/assignments/media-types/media-types.xhtml">IANA Media Types</a>
  */
 public class ContentType {
-    private static final Set<String> BINARY_TYPES = new HashSet<>();
+    private static final Set<String> BINARY_TYPES = ConcurrentHashMap.newKeySet();
 
     /** {@code application/atom+xml} with ISO-8859-1 charset. */
     public static final ContentType APPLICATION_ATOM_XML = create("application/atom+xml", ISO_8859_1);
@@ -179,8 +179,8 @@ public class ContentType {
         this.mimeType = mimeType;
         this.encoding = encoding;
         this.isBinary = isBinary;
-        if(isBinary && !BINARY_TYPES.contains(mimeType)){
-            BINARY_TYPES.add(mimeType);
+        if(isBinary && mimeType != null){
+            BINARY_TYPES.add(mimeType.toLowerCase(Locale.ROOT));
         }
     }
 
