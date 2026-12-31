@@ -68,10 +68,12 @@ public class QueryParams {
 
     private QueryParams(String url) {
         this();
-        if(url != null) {
-            String[] urlParts = url.split("\\?", 2);
-            if (urlParts.length > 1) {
-                parse(urlParts[1]);
+        if (url != null) {
+            int fragmentIndex = url.indexOf('#');
+            String withoutFragment = fragmentIndex >= 0 ? url.substring(0, fragmentIndex) : url;
+            int queryIndex = withoutFragment.indexOf('?');
+            if (queryIndex >= 0) {
+                parse(withoutFragment.substring(queryIndex + 1));
             }
         }
     }
@@ -81,9 +83,7 @@ public class QueryParams {
         StringBuilder value = null;
 
         for (char c : q.toCharArray()) {
-            if (c == '#') {
-                break;
-            } else if (value == null) {
+            if (value == null) {
                 if (c == '=') {
                     value = new StringBuilder();
                 } else if (c == '&') {
