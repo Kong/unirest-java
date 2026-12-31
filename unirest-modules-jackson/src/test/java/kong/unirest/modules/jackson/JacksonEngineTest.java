@@ -41,7 +41,7 @@ class JacksonEngineTest {
 
     @Test
     void bigDecimal() {
-        var bd = new BigDecimal(42.5d);
+        var bd = new BigDecimal("123456789012345678901234567890.67483");
         var prim = engine.newJsonPrimitive(bd);
         assertThat(prim.getAsBigDecimal())
                 .isEqualTo(bd);
