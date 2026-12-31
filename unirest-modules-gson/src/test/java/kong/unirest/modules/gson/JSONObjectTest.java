@@ -220,7 +220,7 @@ class JSONObjectTest {
 
     @Test
     void bigInts() {
-        JSONObject obj = new JSONObject();
+        var obj = new JSONObject();
         var bi =  new BigInteger("123456789012345678901234567890");
         obj.put("key", bi);
         obj.put("not", "nan");

@@ -133,11 +133,12 @@ class JSONObjectTest {
 
     @Test
     void floats() {
-        JSONObject obj = new JSONObject();
+        var obj = new JSONObject();
         obj.put("key", 33.5f);
         obj.put("not", "nan");
 
         assertEquals(33.5f, obj.getFloat("key"), 4);
+        assertEquals(33.5f, obj.get("key"));
         assertNotFound(() -> obj.getFloat("boo"));
         assertJSONEx(() -> obj.getFloat("not"), "JSONObject[\"not\"] is not a number.");
         isTypeAndValue(33.5f, Float.class, obj.get("key"));
@@ -159,11 +160,12 @@ class JSONObjectTest {
 
     @Test
     void longs() {
-        JSONObject obj = new JSONObject();
+        var obj = new JSONObject();
         obj.put("key", Long.MAX_VALUE);
         obj.put("not", "nan");
 
         assertEquals(Long.MAX_VALUE, obj.getLong("key"));
+        assertEquals(Long.MAX_VALUE, obj.get("key"));
         assertNotFound(() -> obj.getLong("boo"));
         assertJSONEx(() -> obj.getLong("not"), "JSONObject[\"not\"] is not a number.");
         isTypeAndValue(Long.MAX_VALUE, Long.class, obj.get("key"));
@@ -175,7 +177,7 @@ class JSONObjectTest {
 
     @Test
     void booleans() {
-        JSONObject obj = new JSONObject();
+        var obj = new JSONObject();
         obj.put("key", true);
         obj.put("not", "nan");
 
@@ -191,11 +193,12 @@ class JSONObjectTest {
 
     @Test
     void ints() {
-        JSONObject obj = new JSONObject();
+        var obj = new JSONObject();
         obj.put("key", 33);
         obj.put("not", "nan");
 
         assertEquals(33, obj.getInt("key"));
+        assertEquals(33, obj.getNumber("key"));
         assertNotFound(() -> obj.getInt("boo"));
         assertJSONEx(() -> obj.getInt("not"), "JSONObject[\"not\"] is not a number.");
         isTypeAndValue(33, Integer.class, obj.get("key"));
@@ -208,7 +211,7 @@ class JSONObjectTest {
     @Test
     void numbers() {
         Number tt =  33;
-        JSONObject obj = new JSONObject();
+        var obj = new JSONObject();
         obj.put("key", tt);
         obj.put("not", "nan");
 
@@ -224,31 +227,34 @@ class JSONObjectTest {
 
     @Test
     void bigInts() {
-        JSONObject obj = new JSONObject();
-        obj.put("key", BigInteger.valueOf(33));
+        var obj = new JSONObject();
+        var bi =  new BigInteger("123456789012345678901234567890");
+        obj.put("key", bi);
         obj.put("not", "nan");
 
-        assertEquals(BigInteger.valueOf(33), obj.getBigInteger("key"));
+        assertEquals(bi, obj.getBigInteger("key"));
+        assertEquals(bi, obj.getNumber("key"));
         assertNotFound(() -> obj.getBigInteger("boo"));
         assertJSONEx(() -> obj.getBigInteger("not"), "JSONObject[\"not\"] is not a number.");
-        assertEquals(BigInteger.valueOf(33), obj.optBigInteger("key", BigInteger.TEN));
+        assertEquals(bi, obj.optBigInteger("key", BigInteger.TEN));
         assertEquals(BigInteger.TEN, obj.optBigInteger("boo", BigInteger.TEN));
-        isTypeAndValue(33, Integer.class, obj.get("key"));
+        isTypeAndValue(bi, BigInteger.class, obj.get("key"));
     }
 
     @Test
     void bigDecimal() {
-        BigDecimal value = BigDecimal.valueOf(33.5);
-        JSONObject obj = new JSONObject();
+        var value = new BigDecimal("123456789012345678901234567890.67483");
+        var obj = new JSONObject();
         obj.put("key", value);
         obj.put("not", "nan");
 
         assertEquals(value, obj.getBigDecimal("key"));
+        assertEquals(value, obj.getNumber("key"));
         assertNotFound(() -> obj.getBigDecimal("boo"));
         assertJSONEx(() -> obj.getBigDecimal("not"), "JSONObject[\"not\"] is not a number.");
         assertEquals(value, obj.optBigDecimal("key", BigDecimal.TEN));
         assertEquals(BigDecimal.TEN, obj.optBigDecimal("boo", BigDecimal.TEN));
-        isTypeAndValue(33.5, Double.class, obj.get("key"));
+        isTypeAndValue(value, BigDecimal.class, obj.get("key"));
     }
 
     @Test
