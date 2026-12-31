@@ -25,9 +25,12 @@
 
 package kong.unirest.core.java;
 
+import kong.unirest.core.ContentType;
+import kong.unirest.core.MultiPartBuilder;
 import kong.unirest.core.MultipartBody;
 import kong.unirest.core.MultipartMode;
 import kong.unirest.core.Unirest;
+import kong.unirest.core.UnirestException;
 import kong.unirest.core.UnirestInstance;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -44,6 +47,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Flow;
 import java.util.concurrent.TimeUnit;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class BodyBuilderTest {
@@ -115,6 +119,45 @@ class BodyBuilderTest {
                     + "\r\n"
                     + "data\r\n"
                     + "--b--\r\n", body(request));
+        }
+    }
+
+    @Test
+    void rejectsLineBreaksInThePartContentType() {
+        try (UnirestInstance client = Unirest.spawnInstance()) {
+            MultipartBody request = client.post("http://localhost/upload")
+                    .field("whale", new ByteArrayInputStream("call me ishmael".getBytes(StandardCharsets.UTF_8)),
+                            ContentType.create("text/plain\r\nX-Injected: ahab"), "pequod.txt");
+
+            assertThatThrownBy(() -> new BodyBuilder(request).getBody())
+                    .isInstanceOf(UnirestException.class)
+                    .hasRootCauseMessage("invalid multipart part header value for \"Content-Type\": illegal character 0x0d at index 10");
+        }
+    }
+
+    @Test
+    void rejectsLineBreaksInAnAdditionalPartHeaderValue() {
+        try (UnirestInstance client = Unirest.spawnInstance()) {
+            MultipartBody request = client.post("http://localhost/upload")
+                    .field(MultiPartBuilder.named("whale").value("call me ishmael")
+                            .header("X-Pequod", "ahab\r\nX-Injected: starbuck"));
+
+            assertThatThrownBy(() -> new BodyBuilder(request).getBody())
+                    .isInstanceOf(UnirestException.class)
+                    .hasRootCauseMessage("invalid multipart part header value for \"X-Pequod\": illegal character 0x0d at index 4");
+        }
+    }
+
+    @Test
+    void rejectsLineBreaksInAnAdditionalPartHeaderName() {
+        try (UnirestInstance client = Unirest.spawnInstance()) {
+            MultipartBody request = client.post("http://localhost/upload")
+                    .field(MultiPartBuilder.named("whale").value("call me ishmael")
+                            .header("X-Pequod\r\nX-Injected", "starbuck"));
+
+            assertThatThrownBy(() -> new BodyBuilder(request).getBody())
+                    .isInstanceOf(UnirestException.class)
+                    .hasRootCauseMessage("invalid multipart part header name: illegal character 0x0d at index 8");
         }
     }
 

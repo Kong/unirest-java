@@ -34,6 +34,7 @@ import static BehaviorTests.TestUtil.*;
 import static java.util.Arrays.asList;
 import static kong.unirest.core.ContentType.APPLICATION_JSON;
 import static kong.unirest.core.ContentType.APPLICATION_PDF;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class MultiPartFormPostingTest extends BddTest {
@@ -606,6 +607,16 @@ class MultiPartFormPostingTest extends BddTest {
                     p.assertContentType("application/octet-stream");
                     p.assertBody("data");
                 });
+    }
+
+    @Test
+    void lineBreaksInThePartContentTypeDoNotInjectPartHeaders() {
+        assertThatThrownBy(() -> Unirest.post(MockServer.POST)
+                .field("content", new ByteArrayInputStream("data".getBytes()),
+                        ContentType.create("text/plain\r\nX-Injected: text/html"), "a.txt")
+                .asObject(RequestCapture.class))
+                .isInstanceOf(UnirestException.class)
+                .hasRootCauseMessage("invalid multipart part header value for \"Content-Type\": illegal character 0x0d at index 10");
     }
 
     @Test
