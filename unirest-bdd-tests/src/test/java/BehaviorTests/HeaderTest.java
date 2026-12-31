@@ -442,6 +442,22 @@ class HeaderTest extends BddTest {
     }
 
     @Test
+    void customBinaryContentTypeWithUppercaseIsRecognizedOverHttp() {
+        var customType = ContentType.create("APPLICATION/X-AHAB", true);
+
+        var capture = Unirest.post(MockServer.POST)
+                .contentType(customType)
+                .body(new byte[]{1, 2, 3})
+                .asObject(RequestCapture.class)
+                .getBody();
+
+        capture.assertContentType(customType);
+        var sentContentType = capture.headers.headers.get("Content-Type").get(0).getValue();
+        assertTrue(ContentType.isBinary(sentContentType));
+        assertTrue(ContentType.isBinary(sentContentType.toLowerCase()));
+    }
+
+    @Test
     void setDefaultHeaderShouldNotBeAdditive() {
         Unirest.config().setDefaultHeader("foo", () -> "bar");
         Unirest.config().setDefaultHeader("foo", () -> "baz");

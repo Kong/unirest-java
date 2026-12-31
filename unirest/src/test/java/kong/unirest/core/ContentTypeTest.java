@@ -30,6 +30,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.Locale;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -68,5 +69,38 @@ class ContentTypeTest {
     void anyOldBinary() {
         assertTrue(ContentType.isBinary("binary/thing"));
         assertFalse(ContentType.isBinary("application/thing"));
+    }
+
+    @Test
+    void customBinaryTypeRegisteredWithUppercaseIsRecognizedCaseInsensitively() {
+        var custom = ContentType.create("APPLICATION/X-PEQUOD", true);
+
+        assertEquals("APPLICATION/X-PEQUOD", custom.getMimeType());
+        assertTrue(ContentType.isBinary("application/x-pequod"));
+        assertTrue(ContentType.isBinary("APPLICATION/X-PEQUOD"));
+        assertTrue(ContentType.isBinary("Application/X-Pequod"));
+    }
+
+    @Test
+    void customBinaryTypeRegisteredWithUppercase_whenDefaultLocaleIsTurkish() {
+        var original = Locale.getDefault();
+        try {
+            Locale.setDefault(Locale.forLanguageTag("tr"));
+
+            ContentType.create("IMAGE/X-ISHMAEL", true);
+
+            assertTrue(ContentType.isBinary("image/x-ishmael"));
+            assertTrue(ContentType.isBinary("IMAGE/X-ISHMAEL"));
+        } finally {
+            Locale.setDefault(original);
+        }
+    }
+
+    @Test
+    void customBinaryTypeWithNullMimeTypeDoesNotFail() {
+        var custom = ContentType.create(null, true);
+
+        assertTrue(custom.isBinary());
+        assertFalse(ContentType.isBinary(null));
     }
 }
