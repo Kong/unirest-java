@@ -46,4 +46,27 @@ class JacksonEngineTest {
        assertThat(prim.getAsBigDecimal())
                .isEqualTo(bd);
     }
+
+    @Test
+    void byteAndShortPrimitives() {
+        assertThat(engine.newJsonPrimitive((Number) Byte.valueOf((byte) 12)).getAsInt()).isEqualTo(12);
+        assertThat(engine.newJsonPrimitive((Number) Byte.valueOf((byte) -12)).getAsInt()).isEqualTo(-12);
+        assertThat(engine.newJsonPrimitive((Number) Short.valueOf((short) 1234)).getAsInt()).isEqualTo(1234);
+        assertThat(engine.newJsonPrimitive((Number) Short.valueOf((short) -1234)).getAsInt()).isEqualTo(-1234);
+    }
+
+    @Test
+    void arrayInsertByteAndShort() {
+        var array = engine.newEngineArray();
+        array.put(0, (Number) Byte.valueOf((byte) 12));
+        array.put(1, (Number) Byte.valueOf((byte) -12));
+        array.put(2, (Number) Short.valueOf((short) 1234));
+        array.put(3, (Number) Short.valueOf((short) -1234));
+
+        assertThat(array.size()).isEqualTo(4);
+        assertThat(array.get(0).getAsInt()).isEqualTo(12);
+        assertThat(array.get(1).getAsInt()).isEqualTo(-12);
+        assertThat(array.get(2).getAsInt()).isEqualTo(1234);
+        assertThat(array.get(3).getAsInt()).isEqualTo(-1234);
+    }
 }

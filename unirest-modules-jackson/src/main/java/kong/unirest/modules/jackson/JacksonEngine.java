@@ -170,8 +170,8 @@ public class JacksonEngine implements JsonEngine {
 
     @Override
     public Primitive newJsonPrimitive(Number number) {
-        if (number instanceof Integer) {
-            return convert((Integer) number, IntNode::new);
+        if (number instanceof Integer || number instanceof Short || number instanceof Byte) {
+            return convert(number.intValue(), IntNode::new);
         } else if (number instanceof Long) {
             return convert((Long) number, LongNode::new);
         } else if (number instanceof Double) {

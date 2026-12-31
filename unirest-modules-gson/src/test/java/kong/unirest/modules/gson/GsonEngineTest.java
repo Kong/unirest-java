@@ -63,6 +63,41 @@ class GsonEngineTest {
                 .containsExactly(new BigInteger("99999999999999999999"));
     }
 
+    @Test
+    void byteAndShortPrimitives() {
+        var engine = new GsonEngine();
+        assertThat(engine.newJsonPrimitive((Number) Byte.valueOf((byte) 12)).getAsInt()).isEqualTo(12);
+        assertThat(engine.newJsonPrimitive((Number) Byte.valueOf((byte) -12)).getAsInt()).isEqualTo(-12);
+        assertThat(engine.newJsonPrimitive((Number) Short.valueOf((short) 1234)).getAsInt()).isEqualTo(1234);
+        assertThat(engine.newJsonPrimitive((Number) Short.valueOf((short) -1234)).getAsInt()).isEqualTo(-1234);
+    }
+
+    @Test
+    void arrayPutByteAndShort() {
+        var engine = new GsonEngine();
+        var array = engine.newEngineArray();
+        array.add((Number) Byte.valueOf((byte) 12));
+        array.add((Number) Byte.valueOf((byte) -12));
+        array.add((Number) Short.valueOf((short) 1234));
+        array.add((Number) Short.valueOf((short) -1234));
+
+        assertThat(array.size()).isEqualTo(4);
+        assertThat(array.get(0).getAsInt()).isEqualTo(12);
+        assertThat(array.get(1).getAsInt()).isEqualTo(-12);
+        assertThat(array.get(2).getAsInt()).isEqualTo(1234);
+        assertThat(array.get(3).getAsInt()).isEqualTo(-1234);
+
+        array.put(0, (Number) Byte.valueOf((byte) 7));
+        array.put(1, (Number) Byte.valueOf((byte) -7));
+        array.put(2, (Number) Short.valueOf((short) 321));
+        array.put(3, (Number) Short.valueOf((short) -321));
+
+        assertThat(array.get(0).getAsInt()).isEqualTo(7);
+        assertThat(array.get(1).getAsInt()).isEqualTo(-7);
+        assertThat(array.get(2).getAsInt()).isEqualTo(321);
+        assertThat(array.get(3).getAsInt()).isEqualTo(-321);
+    }
+
     private static List<Number> toMapArray(String s, Object... n) {
         var formatted = String.format(s, n);
         var obj = new JSONObject("{\"foo\": " + formatted + "}");
