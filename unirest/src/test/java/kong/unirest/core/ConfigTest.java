@@ -198,9 +198,8 @@ class ConfigTest {
     }
 
     @Test
-    void cannotChangeClientBuilderSettingsOnceTheClientIsBuilt() {
+    void cannotChangeExecutorOnceTheClientIsBuilt() {
         var executor = mock(Executor.class);
-        var authenticator = mock(Authenticator.class);
         config.getClient();
 
         assertThatThrownBy(() -> config.executor(executor))
@@ -209,12 +208,29 @@ class ConfigTest {
         assertThatThrownBy(() -> config.executor(null))
                 .isInstanceOf(UnirestConfigException.class)
                 .hasMessageStartingWith("Http Clients are already built");
+
+        assertNull(config.getCustomExecutor());
+    }
+
+    @Test
+    void cannotChangeUseSystemPropertiesOnceTheClientIsBuilt() {
+        config.getClient();
+
         assertThatThrownBy(() -> config.useSystemProperties(true))
                 .isInstanceOf(UnirestConfigException.class)
                 .hasMessageStartingWith("Http Clients are already built");
         assertThatThrownBy(() -> config.useSystemProperties(false))
                 .isInstanceOf(UnirestConfigException.class)
                 .hasMessageStartingWith("Http Clients are already built");
+
+        assertFalse(config.useSystemProperties());
+    }
+
+    @Test
+    void cannotChangeAuthenticatorOnceTheClientIsBuilt() {
+        var authenticator = mock(Authenticator.class);
+        config.getClient();
+
         assertThatThrownBy(() -> config.authenticator(authenticator))
                 .isInstanceOf(UnirestConfigException.class)
                 .hasMessageStartingWith("Http Clients are already built");
@@ -222,8 +238,6 @@ class ConfigTest {
                 .isInstanceOf(UnirestConfigException.class)
                 .hasMessageStartingWith("Http Clients are already built");
 
-        assertNull(config.getCustomExecutor());
-        assertFalse(config.useSystemProperties());
         assertNull(config.getAuthenticator());
     }
 
