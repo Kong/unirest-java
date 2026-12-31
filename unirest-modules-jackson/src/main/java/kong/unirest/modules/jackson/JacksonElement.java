@@ -177,6 +177,11 @@ class JacksonElement<T extends JsonNode> implements JsonEngine.Element {
     }
 
     @Override
+    public Number getAsNumber() {
+        return element.numberValue();
+    }
+
+    @Override
     public boolean equals(Object o) {
         if (this == o) {return true;}
         if (o == null || getClass() != o.getClass()) {return false;}

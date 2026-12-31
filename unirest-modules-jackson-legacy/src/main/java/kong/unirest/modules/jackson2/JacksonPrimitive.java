@@ -42,9 +42,4 @@ class JacksonPrimitive extends JacksonElement<ValueNode> implements JsonEngine.P
     public boolean isNumber() {
         return element.isNumber();
     }
-
-    @Override
-    public Number getAsNumber() {
-        return element.numberValue();
-    }
 }
