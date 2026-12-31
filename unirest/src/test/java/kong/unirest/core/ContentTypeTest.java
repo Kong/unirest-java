@@ -73,7 +73,7 @@ class ContentTypeTest {
 
     @Test
     void customBinaryTypeRegisteredWithUppercaseIsRecognizedCaseInsensitively() {
-        ContentType custom = ContentType.create("APPLICATION/X-PEQUOD", true);
+        var custom = ContentType.create("APPLICATION/X-PEQUOD", true);
 
         assertEquals("APPLICATION/X-PEQUOD", custom.getMimeType());
         assertTrue(ContentType.isBinary("application/x-pequod"));
@@ -83,17 +83,22 @@ class ContentTypeTest {
 
     @Test
     void customBinaryTypeRegisteredWithUppercase_whenDefaultLocaleIsTurkish() {
-        Locale.setDefault(Locale.forLanguageTag("tr"));
+        var original = Locale.getDefault();
+        try {
+            Locale.setDefault(Locale.forLanguageTag("tr"));
 
-        ContentType.create("IMAGE/X-ISHMAEL", true);
+            ContentType.create("IMAGE/X-ISHMAEL", true);
 
-        assertTrue(ContentType.isBinary("image/x-ishmael"));
-        assertTrue(ContentType.isBinary("IMAGE/X-ISHMAEL"));
+            assertTrue(ContentType.isBinary("image/x-ishmael"));
+            assertTrue(ContentType.isBinary("IMAGE/X-ISHMAEL"));
+        } finally {
+            Locale.setDefault(original);
+        }
     }
 
     @Test
     void customBinaryTypeWithNullMimeTypeDoesNotFail() {
-        ContentType custom = ContentType.create(null, true);
+        var custom = ContentType.create(null, true);
 
         assertTrue(custom.isBinary());
         assertFalse(ContentType.isBinary(null));
