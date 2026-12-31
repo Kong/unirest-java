@@ -526,5 +526,8 @@ public interface JsonEngine {
          * @return {@code true} if this primitive is a number
          */
         boolean isNumber();
+
+
+        Number getAsNumber();
     }
 }

@@ -44,4 +44,9 @@ public class GsonNull extends GsonElement<JsonNull> implements JsonEngine.Primit
     public boolean isNumber() {
         return false;
     }
+
+    @Override
+    public Number getAsNumber() {
+        throw new UnsupportedOperationException("This is a null class sir");
+    }
 }

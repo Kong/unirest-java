@@ -43,4 +43,9 @@ class GsonPrimitive extends GsonElement<JsonPrimitive> implements JsonEngine.Pri
     public boolean isNumber() {
         return element.isNumber();
     }
+
+    @Override
+    public Number getAsNumber() {
+        return element.getAsNumber();
+    }
 }

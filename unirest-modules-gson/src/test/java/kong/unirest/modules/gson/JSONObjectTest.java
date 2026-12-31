@@ -146,7 +146,7 @@ class JSONObjectTest {
         assertEquals(33.5f, obj.getFloat("key"), 4);
         assertNotFound(() -> obj.getFloat("boo"));
         assertJSONEx(() -> obj.getFloat("not"), "JSONObject[\"not\"] is not a number.");
-        isTypeAndValue(33.5, Double.class, obj.get("key"));
+        isTypeAndValue(33.5f, Float.class, obj.get("key"));
 
         assertEquals(33.5f, obj.optFloat("key"), 4);
         assertEquals(66.6f, obj.optFloat("boo", 66.6f), 4);
@@ -221,15 +221,27 @@ class JSONObjectTest {
     @Test
     void bigInts() {
         JSONObject obj = new JSONObject();
-        obj.put("key", BigInteger.valueOf(33));
+        var bi =  new BigInteger("123456789012345678901234567890");
+        obj.put("key", bi);
         obj.put("not", "nan");
 
-        assertEquals(BigInteger.valueOf(33), obj.getBigInteger("key"));
+        assertEquals(bi, obj.getBigInteger("key"));
         assertNotFound(() -> obj.getBigInteger("boo"));
         assertJSONEx(() -> obj.getBigInteger("not"), "JSONObject[\"not\"] is not a number.");
-        assertEquals(BigInteger.valueOf(33), obj.optBigInteger("key", BigInteger.TEN));
+        assertEquals(bi, obj.optBigInteger("key", BigInteger.TEN));
         assertEquals(BigInteger.TEN, obj.optBigInteger("boo", BigInteger.TEN));
-        isTypeAndValue(33, Integer.class, obj.get("key"));
+        isTypeAndValue(bi, BigInteger.class, obj.get("key"));
+    }
+
+    @Test
+    void bigIntsAllTheWayDown() {
+        var obj = new JSONObject();
+        var bi = new BigInteger("123456789012345678901234567890");
+        obj.put("key", bi);
+
+        assertEquals(bi, obj.getBigInteger("key"));
+        assertEquals(bi, obj.getNumber("key"));
+        assertEquals(bi, obj.get("key"));
     }
 
     @Test
@@ -464,6 +476,34 @@ class JSONObjectTest {
         assertSame(obj, obj.put("cool-beans", 3000000000L));
         obj.increment("cool-beans");
         assertEquals(3000000001L, obj.get("cool-beans"));
+    }
+
+    @Test
+    void incrementBigInt() {
+        var obj = new JSONObject();
+        var start = new BigInteger("10000000000000000000");
+
+        assertSame(obj, obj.put("cool-beans", start));
+        assertSame(obj, obj.increment("cool-beans"));
+        assertEquals(start.add(BigInteger.ONE), obj.get("cool-beans"));
+    }
+
+    @Test
+    void incrementBigDecimal() {
+        var obj = new JSONObject();
+        var start = new BigDecimal("10000000000000000000.01");
+
+        assertSame(obj, obj.put("cool-beans", start));
+        assertSame(obj, obj.increment("cool-beans"));
+        assertEquals(start.add(BigDecimal.ONE), obj.get("cool-beans"));
+    }
+
+    @Test
+    void incrementFloat() {
+        var obj = new JSONObject();
+        assertSame(obj, obj.put("cool-beans", 4.23f));
+        assertSame(obj, obj.increment("cool-beans"));
+        assertEquals(5.23f, obj.get("cool-beans"));
     }
 
     @Test

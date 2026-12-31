@@ -140,7 +140,7 @@ class JSONObjectTest {
         assertEquals(33.5f, obj.getFloat("key"), 4);
         assertNotFound(() -> obj.getFloat("boo"));
         assertJSONEx(() -> obj.getFloat("not"), "JSONObject[\"not\"] is not a number.");
-        isTypeAndValue(33.5, Double.class, obj.get("key"));
+        isTypeAndValue(33.5f, Float.class, obj.get("key"));
 
         assertEquals(33.5f, obj.optFloat("key"), 4);
         assertEquals(66.6f, obj.optFloat("boo", 66.6f), 4);
@@ -469,7 +469,7 @@ class JSONObjectTest {
         obj.increment("cool-beans");
         assertEquals(3000000001L, obj.get("cool-beans"));
     }
-    
+
     @Test
     void getNumberKeepsTheSizeOfTheNumber() {
         JSONObject obj = new JSONObject("{\"small\":33,\"big\":4294967296,\"huge\":18446744073709551616,\"decimal\":1.5}");
