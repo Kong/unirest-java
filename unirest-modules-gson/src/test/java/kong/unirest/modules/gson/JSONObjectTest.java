@@ -691,6 +691,20 @@ class JSONObjectTest {
         assertThat(obj.getJSONArray("arr").toList()).containsExactly(1e-05, 300.0);
     }
 
+    @Test
+    void putByteAndShortNumbers() {
+        var obj = new JSONObject();
+        obj.put("posByte", (Number) Byte.valueOf((byte) 12));
+        obj.put("negByte", (Number) Byte.valueOf((byte) -12));
+        obj.put("posShort", (Number) Short.valueOf((short) 1234));
+        obj.put("negShort", (Number) Short.valueOf((short) -1234));
+
+        assertEquals(12, obj.getInt("posByte"));
+        assertEquals(-12, obj.getInt("negByte"));
+        assertEquals(1234, obj.getInt("posShort"));
+        assertEquals(-1234, obj.getInt("negShort"));
+    }
+
     private void assertNotFound(Executable exRunnable) {
         assertJSONEx(exRunnable, "JSONObject[\"boo\"] not found.");
     }
