@@ -529,6 +529,33 @@ class JSONArrayTest {
         }
     }
 
+    @Test
+    void putByteAndShortNumbers() {
+        var array = new JSONArray();
+        array.put((Number) Byte.valueOf((byte) 12));
+        array.put((Number) Byte.valueOf((byte) -12));
+        array.put((Number) Short.valueOf((short) 1234));
+        array.put((Number) Short.valueOf((short) -1234));
+
+        assertEquals(4, array.length());
+        assertEquals(12, array.getInt(0));
+        assertEquals(-12, array.getInt(1));
+        assertEquals(1234, array.getInt(2));
+        assertEquals(-1234, array.getInt(3));
+
+        var indexed = new JSONArray();
+        indexed.put(0, (Number) Byte.valueOf((byte) 7));
+        indexed.put(1, (Number) Byte.valueOf((byte) -7));
+        indexed.put(2, (Number) Short.valueOf((short) 321));
+        indexed.put(3, (Number) Short.valueOf((short) -321));
+
+        assertEquals(4, indexed.length());
+        assertEquals(7, indexed.getInt(0));
+        assertEquals(-7, indexed.getInt(1));
+        assertEquals(321, indexed.getInt(2));
+        assertEquals(-321, indexed.getInt(3));
+    }
+
     public static void assertNotType(Executable exRunnable, String message) {
         JSONException ex = assertThrows(JSONException.class, exRunnable);
         assertEquals(message, ex.getMessage());

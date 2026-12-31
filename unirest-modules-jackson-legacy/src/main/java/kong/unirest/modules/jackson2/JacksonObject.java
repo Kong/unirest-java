@@ -75,8 +75,8 @@ class JacksonObject extends JacksonElement<ObjectNode> implements JsonEngine.Obj
 
     @Override
     public void addProperty(String key, Number number) {
-        if(number instanceof Integer){
-            element.put(key, (Integer) number);
+        if(number instanceof Integer || number instanceof Short || number instanceof Byte){
+            element.put(key, number.intValue());
         } else if (number instanceof Double){
             element.put(key, (Double)number);
         } else if (number instanceof BigInteger) {
