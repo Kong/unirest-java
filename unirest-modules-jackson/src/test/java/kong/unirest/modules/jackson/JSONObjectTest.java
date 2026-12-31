@@ -86,7 +86,7 @@ class JSONObjectTest {
     void simpleConvert() {
         String str = "{\"foo\": {\"baz\": 42}}";
 
-        JSONObject obj = new JSONObject(str);
+        var obj = new JSONObject(str);
 
         assertTrue(obj.has("foo"));
         assertEquals(1, obj.length());
@@ -95,7 +95,7 @@ class JSONObjectTest {
 
     @Test
     void doubles() {
-        JSONObject obj = new JSONObject();
+        var obj = new JSONObject();
         obj.put("key", 33.5d);
         obj.put("not", "nan");
 
@@ -111,20 +111,20 @@ class JSONObjectTest {
 
     @Test
     void nullsAreSerialized() {
-        JSONObject obj = new JSONObject("{\"key1\": \"value\", \"key2\": null}");
+        var obj = new JSONObject("{\"key1\": \"value\", \"key2\": null}");
 
         assertEquals("{\"key1\":\"value\",\"key2\":null}", obj.toString());
     }
 
     @Test
     void issue_366() {
-        JSONObject jsonObject = new JSONObject("{\"status\":\"OK\",\"message\":\"hive_1597818501335\"}");
-        assertEquals("{\"status\":\"OK\",\"message\":\"hive_1597818501335\"}", jsonObject.toString());
+        var obj = new JSONObject("{\"status\":\"OK\",\"message\":\"hive_1597818501335\"}");
+        assertEquals("{\"status\":\"OK\",\"message\":\"hive_1597818501335\"}", obj.toString());
     }
 
     @Test
     void nullsAreSerializedOnPretty() {
-        JSONObject obj = new JSONObject("{\"key1\": \"value\", \"key2\": null}");
+        var obj = new JSONObject("{\"key1\": \"value\", \"key2\": null}");
 
         assertEquals("{\n" +
                 "  \"key1\" : \"value\",\n" +
@@ -134,14 +134,14 @@ class JSONObjectTest {
 
     @Test
     void floats() {
-        JSONObject obj = new JSONObject();
+        var obj = new JSONObject();
         obj.put("key", 33.5f);
         obj.put("not", "nan");
 
         assertEquals(33.5f, obj.getFloat("key"), 4);
         assertNotFound(() -> obj.getFloat("boo"));
         assertJSONEx(() -> obj.getFloat("not"), "JSONObject[\"not\"] is not a number.");
-        isTypeAndValue(33.5, Double.class, obj.get("key"));
+        isTypeAndValue(33.5f, Float.class, obj.get("key"));
 
         assertEquals(33.5f, obj.optFloat("key"), 4);
         assertEquals(66.6f, obj.optFloat("boo", 66.6f), 4);
@@ -150,7 +150,7 @@ class JSONObjectTest {
 
     @Test
     void nonStrictFloats() {
-        JSONObject obj = new JSONObject();
+        var obj = new JSONObject();
         obj.put("int", 33);
         obj.put("dbl", 44.7d);
 
@@ -160,7 +160,7 @@ class JSONObjectTest {
 
     @Test
     void longs() {
-        JSONObject obj = new JSONObject();
+        var obj = new JSONObject();
         obj.put("key", Long.MAX_VALUE);
         obj.put("not", "nan");
 
@@ -176,7 +176,7 @@ class JSONObjectTest {
 
     @Test
     void booleans() {
-        JSONObject obj = new JSONObject();
+        var obj = new JSONObject();
         obj.put("key", true);
         obj.put("not", "nan");
 
@@ -192,7 +192,7 @@ class JSONObjectTest {
 
     @Test
     void ints() {
-        JSONObject obj = new JSONObject();
+        var obj = new JSONObject();
         obj.put("key", 33);
         obj.put("not", "nan");
 
@@ -209,7 +209,7 @@ class JSONObjectTest {
     @Test
     void numbers() {
         Number tt =  33;
-        JSONObject obj = new JSONObject();
+        var obj = new JSONObject();
         obj.put("key", tt);
         obj.put("not", "nan");
 
@@ -225,36 +225,41 @@ class JSONObjectTest {
 
     @Test
     void bigInts() {
-        JSONObject obj = new JSONObject();
-        obj.put("key", BigInteger.valueOf(33));
+        var bi =  new BigInteger("123456789012345678901234567890");
+
+        var obj = new JSONObject();
+        obj.put("key", bi);
         obj.put("not", "nan");
 
-        assertEquals(BigInteger.valueOf(33), obj.getBigInteger("key"));
+        assertEquals(bi, obj.getBigInteger("key"));
+        assertEquals(bi, obj.getNumber("key"));
         assertNotFound(() -> obj.getBigInteger("boo"));
         assertJSONEx(() -> obj.getBigInteger("not"), "JSONObject[\"not\"] is not a number.");
-        assertEquals(BigInteger.valueOf(33), obj.optBigInteger("key", BigInteger.TEN));
+        assertEquals(bi, obj.optBigInteger("key", BigInteger.TEN));
         assertEquals(BigInteger.TEN, obj.optBigInteger("boo", BigInteger.TEN));
-        isTypeAndValue(33, Integer.class, obj.get("key"));
+        isTypeAndValue(bi, BigInteger.class, obj.get("key"));
     }
 
     @Test
     void bigDecimal() {
-        BigDecimal value = BigDecimal.valueOf(33.5);
-        JSONObject obj = new JSONObject();
+        var value = new BigDecimal("123456789012345678901234567890.67483");
+
+        var obj = new JSONObject();
         obj.put("key", value);
         obj.put("not", "nan");
 
         assertEquals(value, obj.getBigDecimal("key"));
+        assertEquals(value, obj.getNumber("key"));
         assertNotFound(() -> obj.getBigDecimal("boo"));
         assertJSONEx(() -> obj.getBigDecimal("not"), "JSONObject[\"not\"] is not a number.");
         assertEquals(value, obj.optBigDecimal("key", BigDecimal.TEN));
         assertEquals(BigDecimal.TEN, obj.optBigDecimal("boo", BigDecimal.TEN));
-        isTypeAndValue(33.5, Double.class, obj.get("key"));
+        isTypeAndValue(value, BigDecimal.class, obj.get("key"));
     }
 
     @Test
     void strings() {
-        JSONObject obj = new JSONObject();
+        var obj = new JSONObject();
         obj.put("key", "cheese");
         obj.put("not", 45);
 
@@ -268,9 +273,9 @@ class JSONObjectTest {
     }
 
     @Test
-    void jsonObjects() throws Exception {
-        JSONObject subObj = new JSONObject("{\"derp\": 42}");
-        JSONObject obj = new JSONObject();
+    void jsonObjects() {
+        var subObj = new JSONObject("{\"derp\": 42}");
+        var obj = new JSONObject();
         obj.put("key", subObj);
         obj.put("not", 45);
 
@@ -283,9 +288,10 @@ class JSONObjectTest {
     }
 
     @Test
-    void jsonArrays() throws Exception {
+    void jsonArrays() {
         var subObj = new JSONArray("[42]");
-        JSONObject obj = new JSONObject();
+
+        var obj = new JSONObject();
         obj.put("key", subObj);
         obj.put("not", 45);
 
@@ -299,7 +305,7 @@ class JSONObjectTest {
 
     @Test
     void enums() {
-        JSONObject obj = new JSONObject();
+        var obj = new JSONObject();
         obj.put("key", fruit.orange);
         obj.put("not", "nan");
 
@@ -313,18 +319,18 @@ class JSONObjectTest {
 
     @Test
     void toStringIt() {
-        String str = "{\"foo\": 42}";
+        var str = "{\"foo\": 42}";
 
-        JSONObject obj = new JSONObject(str);
+        var obj = new JSONObject(str);
 
         assertEquals("{\"foo\":42}", obj.toString());
     }
 
     @Test
     void toStringItIndent() {
-        String str = "{\"foo\": 42, \"bar\": true}";
+        var str = "{\"foo\": 42, \"bar\": true}";
 
-        JSONObject obj = new JSONObject(str);
+        var obj = new JSONObject(str);
 
         assertEquals("{\n" +
                 "  \"foo\" : 42,\n" +
@@ -334,9 +340,9 @@ class JSONObjectTest {
 
     @Test
     void objProperties() {
-        String str = "{\"foos\": [6,7,8]}";
+        var str = "{\"foos\": [6,7,8]}";
 
-        JSONObject obj = new JSONObject(str);
+        var obj = new JSONObject(str);
 
         assertEquals(7, obj.getJSONArray("foos").get(1));
         assertEquals(7, obj.optJSONArray("foos").get(1));
@@ -345,11 +351,11 @@ class JSONObjectTest {
 
     @Test
     void writer() {
-        String str = "{\"foo\":42}";
+        var str = "{\"foo\":42}";
 
-        JSONObject obj = new JSONObject(str);
+        var obj = new JSONObject(str);
 
-        StringWriter sw = new StringWriter();
+        var sw = new StringWriter();
 
         obj.write(sw);
 
@@ -358,11 +364,11 @@ class JSONObjectTest {
 
     @Test
     void writerIndent() {
-        String str = "{\"foo\": 42, \"bar\": true}";
+        var str = "{\"foo\": 42, \"bar\": true}";
 
-        JSONObject obj = new JSONObject(str);
+        var obj = new JSONObject(str);
 
-        StringWriter sw = new StringWriter();
+        var sw = new StringWriter();
 
         obj.write(sw, 3, 3);
 
@@ -374,7 +380,8 @@ class JSONObjectTest {
 
     @Test
     void remove() {
-        JSONObject obj = new JSONObject("{\"foo\": 42, \"bar\": true}");
+        var obj = new JSONObject("{\"foo\": 42, \"bar\": true}");
+
         assertEquals(42, obj.remove("foo"));
         assertNull(obj.remove("nothing"));
         assertEquals("{\"bar\":true}", obj.toString());
@@ -382,7 +389,8 @@ class JSONObjectTest {
 
     @Test
     void removeAThingThatDoesntExist() {
-        JSONObject obj = new JSONObject();
+        var obj = new JSONObject();
+
         obj.remove("foo");
 
         assertEquals(0, obj.length());
@@ -390,24 +398,27 @@ class JSONObjectTest {
 
     @Test
     void putReplace() {
-        JSONObject obj = new JSONObject("{\"bar\": 42}");
+        var obj = new JSONObject("{\"bar\": 42}");
+
         assertEquals(42, obj.get("bar"));
         assertSame(obj, obj.put("bar", 33));
         assertEquals(33, obj.get("bar"));
-        NullPointerException ex = assertThrows(NullPointerException.class, () -> obj.put(null, "hi"));
-        assertEquals("key == null", ex.getMessage());
+
+        assertThatThrownBy(() -> obj.put(null, "hi"))
+                .isInstanceOf(NullPointerException.class)
+                .hasMessage("key == null");
     }
 
     @Test
     void accumulateDoesNotCreate() {
-        JSONObject obj = new JSONObject();
+        var obj = new JSONObject();
         assertSame(obj, obj.accumulate("bar", 42));
         assertEquals(0, obj.length());
     }
 
     @Test
     void accumulate() {
-        JSONObject obj = new JSONObject("{\"bar\": 42}");
+        var obj = new JSONObject("{\"bar\": 42}");
         assertSame(obj, obj.accumulate("bar", 33));
         assertEquals(2, obj.getJSONArray("bar").length());
         assertEquals(42, obj.getJSONArray("bar").get(0));
@@ -416,13 +427,14 @@ class JSONObjectTest {
 
     @Test
     void accumulateNullKey() {
-        NullPointerException ex = assertThrows(NullPointerException.class, () -> new JSONObject().accumulate(null, "hi"));
-        assertEquals("Null key.", ex.getMessage());
+        assertThatThrownBy(() -> new JSONObject().accumulate(null, "hi"))
+                .isInstanceOf(NullPointerException.class)
+                .hasMessage("Null key.");
     }
 
     @Test
     void append() {
-        JSONObject obj = new JSONObject();
+        var obj = new JSONObject();
         assertSame(obj, obj.append("bar", 42));
         obj.append("bar", 33);
         assertEquals(2, obj.getJSONArray("bar").length());
@@ -438,7 +450,7 @@ class JSONObjectTest {
 
     @Test
     void appendToNotAnArrary() {
-        JSONObject obj = new JSONObject();
+        var obj = new JSONObject();
         assertSame(obj, obj.put("bar", "not"));
         JSONException ex = assertThrows(JSONException.class, () -> obj.append("bar", 33));
         assertEquals("JSONObject[\"bar\"] is not a JSONArray.", ex.getMessage());
@@ -446,7 +458,7 @@ class JSONObjectTest {
 
     @Test
     void increment() {
-        JSONObject obj = new JSONObject();
+        var obj = new JSONObject();
         assertSame(obj, obj.increment("cool-beans"));
         assertEquals(1, obj.get("cool-beans"));
         obj.increment("cool-beans")
@@ -457,16 +469,24 @@ class JSONObjectTest {
 
     @Test
     void incrementDouble() {
-        JSONObject obj = new JSONObject();
+        var obj = new JSONObject();
         assertSame(obj, obj.put("cool-beans", 1.5));
         obj.increment("cool-beans");
         assertEquals(2.5, obj.get("cool-beans"));
     }
 
+    @Test
+    void incrementLong() {
+        var obj = new JSONObject();
+        assertSame(obj, obj.put("cool-beans", 3000000000L));
+        obj.increment("cool-beans");
+        assertEquals(3000000001L, obj.get("cool-beans"));
+    }
+
 
     @Test
     void getNumberKeepsTheSizeOfTheNumber() {
-        JSONObject obj = new JSONObject("{\"small\":33,\"big\":4294967296,\"huge\":18446744073709551616,\"decimal\":1.5}");
+        var obj = new JSONObject("{\"small\":33,\"big\":4294967296,\"huge\":18446744073709551616,\"decimal\":1.5}");
 
         assertEquals(33, obj.getNumber("small"));
         assertEquals(4294967296L, obj.getNumber("big"));
@@ -477,7 +497,7 @@ class JSONObjectTest {
 
     @Test
     void getNumberThrowsJsonExceptionForANonFiniteNumber() {
-        JSONObject obj = new JSONObject("{\"tooBig\":1E400}");
+        var obj = new JSONObject("{\"tooBig\":1E400}");
 
         assertThatThrownBy(() -> obj.getNumber("tooBig"))
                 .isInstanceOf(JSONException.class)
@@ -486,7 +506,7 @@ class JSONObjectTest {
 
     @Test
     void putOnce() {
-        JSONObject obj = new JSONObject();
+        var obj = new JSONObject();
         assertSame(obj, obj.putOnce("foo", "bar"));
         assertJSONEx(() -> obj.putOnce("foo", "baz"), "Duplicate key \"foo\"");
         assertEquals("bar", obj.getString("foo"));
@@ -494,7 +514,7 @@ class JSONObjectTest {
 
     @Test
     void optPut() {
-        JSONObject obj = new JSONObject();
+        var obj = new JSONObject();
         assertSame(obj, obj.putOpt("foo", "bar"));
         obj.putOpt(null, "bar");
         obj.putOpt("foo", null);
@@ -505,7 +525,7 @@ class JSONObjectTest {
 
     @Test
     void keySet() {
-        JSONObject obj = new JSONObject();
+        var obj = new JSONObject();
         obj.put("one", "a");
         obj.put("two", "b");
         Set<String> exp = newHashSet("one", "two");
@@ -515,8 +535,8 @@ class JSONObjectTest {
 
     @Test
     void similar() {
-        JSONObject obj1 = new JSONObject("{\"foo\":42}");
-        JSONObject obj2 = new JSONObject("{\"foo\":42}");
+        var obj1 = new JSONObject("{\"foo\":42}");
+        var obj2 = new JSONObject("{\"foo\":42}");
         assertTrue(obj1.similar(obj2));
         obj1.put("foo", -9);
         assertFalse(obj1.similar(obj2));
@@ -524,13 +544,13 @@ class JSONObjectTest {
 
     @Test
     void query() {
-        JSONObject obj = new JSONObject("{\"a\":{\"b\": 42}}");
+        var obj = new JSONObject("{\"a\":{\"b\": 42}}");
         assertEquals(42, obj.query("/a/b"));
     }
 
     @Test
     void maps() {
-        JSONObject obj = new JSONObject("{\"foo\": {\"bar\": 42}, \"qux\": 21474836475, \"baz\": 55}");
+        var obj = new JSONObject("{\"foo\": {\"bar\": 42}, \"qux\": 21474836475, \"baz\": 55}");
 
         Map<String, Object> map = obj.toMap();
         assertEquals(55, map.get("baz"));
@@ -541,7 +561,7 @@ class JSONObjectTest {
 
     @Test
     void names() {
-        JSONObject obj = new JSONObject(of("foo", 1, "bar", 2, "baz", 3));
+        var obj = new JSONObject(of("foo", 1, "bar", 2, "baz", 3));
         var names = obj.names();
         assertEquals(
                 newHashSet("foo", "bar", "baz"),
@@ -595,8 +615,8 @@ class JSONObjectTest {
 
     @Test
     void quoteWriter() throws IOException {
-        StringWriter w = new StringWriter();
-        Writer quote = JSONObject.quote("\"foo\"hoo", w);
+        var w = new StringWriter();
+        var quote = JSONObject.quote("\"foo\"hoo", w);
         assertEquals("\"\\\"foo\\\"hoo\"", quote.toString());
     }
 
@@ -647,7 +667,7 @@ class JSONObjectTest {
 
     @Test
     void scientificNotationNumbers() {
-        JSONObject obj = new JSONObject("{\"small\":1e-05,\"upper\":2E-4,\"large\":1e3,\"decimal\":1.5e-3,\"arr\":[1e-05,3E2]}");
+        var obj = new JSONObject("{\"small\":1e-05,\"upper\":2E-4,\"large\":1e3,\"decimal\":1.5e-3,\"arr\":[1e-05,3E2]}");
 
         isTypeAndValue(1e-05, Double.class, obj.get("small"));
         isTypeAndValue(1e-05, Double.class, obj.opt("small"));

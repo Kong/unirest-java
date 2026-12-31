@@ -26,6 +26,7 @@
 package kong.unirest.core.json;
 
 import kong.unirest.core.ObjectMapper;
+import kong.unirest.core.UnirestException;
 
 import java.io.Writer;
 import java.math.BigDecimal;
@@ -264,6 +265,15 @@ public interface JsonEngine {
          * @return the boolean value
          */
         boolean getAsBoolean();
+
+        /**
+         * Returns the underlying element as a number
+         *
+         * @return the number value
+         */
+        default Number getAsNumber(){
+            throw new UnirestException("Not implemented. Default sig will be removed in next major");
+        }
 
         /**
          * Returns this element's value as a BigInteger.

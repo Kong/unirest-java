@@ -48,11 +48,15 @@ public abstract class JSONElement {
         if (!e.isJsonPrimitive() || !e.getAsPrimitive().isNumber()) {
             return e.getAsInt();
         }
-        BigDecimal decimal = new BigDecimal(e.getAsString());
-        if (decimal.scale() != 0) {
-            return decimal.doubleValue();
+        BigDecimal bd = new BigDecimal(e.getAsString());
+        if (bd.scale() != 0) {
+            double d = bd.doubleValue();
+            if (Double.isFinite(d) && BigDecimal.valueOf(d).compareTo(bd) == 0) {
+                return d;
+            }
+            return bd;
         }
-        BigInteger integer = decimal.unscaledValue();
+        BigInteger integer = bd.unscaledValue();
         if (integer.bitLength() < Integer.SIZE) {
             return integer.intValue();
         }

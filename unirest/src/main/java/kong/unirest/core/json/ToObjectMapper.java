@@ -25,6 +25,8 @@
 
 package kong.unirest.core.json;
 
+import java.math.BigDecimal;
+import java.math.BigInteger;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
@@ -46,19 +48,26 @@ class ToObjectMapper {
         if (e.isBoolean()) {
             return e.getAsBoolean();
         } else if (e.isNumber()) {
+            Number stored = e.getAsNumber();
+            if (stored instanceof Float) {
+                return stored;
+            }
             String s = e.getAsString();
             if (s.contains(".") || s.contains("e") || s.contains("E")) {
-                return e.getAsDouble();
-            } else {
-                try {
-                    if (e.getAsInt() == e.getAsLong()) {
-                        return e.getAsInt();
-                    }
-                } catch (Exception err) {
-                    return e.getAsLong();
+                BigDecimal exact = new BigDecimal(s);
+                double d = exact.doubleValue();
+                if (Double.isFinite(d) && BigDecimal.valueOf(d).compareTo(exact) == 0) {
+                    return d;
                 }
+                return exact;
             }
-            return e.getAsLong();
+            BigInteger n = e.getAsBigInteger();
+            if (n.bitLength() < 32) {
+                return n.intValue();
+            } else if (n.bitLength() < 64) {
+                return n.longValue();
+            }
+            return n;
         } else if (e.isJsonNull()) {
             return null;
         }

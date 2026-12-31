@@ -832,19 +832,18 @@ public class JSONObject extends JSONElement {
      * @throws JSONException if something goes wrong
      */
     public JSONObject increment(String key) throws JSONException {
-        if (!has(key)) {
-            put(key, 1);
-        } else {
-            Object n = get(key);
-            if (!(n instanceof Number)) {
-                throw new JSONException("");
-            } else if (n instanceof Integer) {
-                put(key, ((Integer) n) + 1);
-            } else if (n instanceof Double) {
-                put(key, ((Double) n) + 1);
-            }
+        return put(key, has(key) ? successorOf(key) : 1);
+    }
+
+    private Number successorOf(String key) {
+        Object value = get(key);
+        if (!(value instanceof Number)) {
+            throw new JSONException("Unable to increment [" + key + "]");
         }
-        return this;
+        if (value instanceof Float) {
+            return (Float) value + 1;
+        }
+        return new BigDecimal(value.toString()).add(BigDecimal.ONE);
     }
 
     /**

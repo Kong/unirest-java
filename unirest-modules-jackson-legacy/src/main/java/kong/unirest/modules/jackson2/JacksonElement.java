@@ -126,11 +126,23 @@ class JacksonElement<T extends JsonNode> implements JsonEngine.Element {
     }
 
     @Override
+    public Number getAsNumber() {
+        return element.numberValue();
+    }
+
+    @Override
     public BigInteger getAsBigInteger() {
-        if(!element.isIntegralNumber()) {
-            throw new NumberFormatException("Not an integer");
+        if (element.isIntegralNumber()) {
+            return element.bigIntegerValue();
         }
-        return element.bigIntegerValue();
+        if (element.isNumber()) {
+            try {
+                return element.decimalValue().toBigIntegerExact();
+            } catch (ArithmeticException e) {
+                throw new NumberFormatException("Not an integer");
+            }
+        }
+        throw new NumberFormatException("Not an integer");
     }
 
     @Override

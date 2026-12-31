@@ -441,7 +441,7 @@ class JSONArrayTest {
         assertEquals(1, array.get(0));
         assertEquals(Long.MAX_VALUE, array.get(1));
         assertEquals(3.5d, array.get(2));
-        assertEquals(6.4f, ((Double)array.get(3)).floatValue(), 2);
+        assertEquals(6.4f, (Float) array.get(3), 2);
         assertEquals("howdy", array.get(4));
         assertEquals("pear", array.get(5));
         assertTrue(new JSONObject(of("foo", 22)).similar(array.get(6)));
@@ -466,7 +466,7 @@ class JSONArrayTest {
         assertEquals(1, array.get(0));
         assertEquals(Long.MAX_VALUE, array.get(1));
         assertEquals(3.5d, array.get(2));
-        assertEquals(6.4f, ((Double)array.get(3)).floatValue(), 2);
+        assertEquals(6.4f, (Float) array.get(3), 2);
         assertEquals("howdy", array.get(4));
         assertEquals("pear", array.get(5));
         assertTrue(new JSONObject(of("foo", 22)).similar(array.get(6)));
