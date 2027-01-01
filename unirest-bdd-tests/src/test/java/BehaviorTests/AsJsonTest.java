@@ -166,6 +166,18 @@ class AsJsonTest extends BddTest {
     }
 
     @Test
+    void queryResponseWithLiteralPlusInUriFragmentJsonPointer() {
+        MockServer.setStringResponse("{\"moby+dick\":\"whale\",\"moby dick\":\"book\"}");
+
+        var body = Unirest.get(MockServer.GET)
+                .asJson()
+                .getBody()
+                .getObject();
+
+        assertEquals("whale", body.query("#/moby+dick"));
+    }
+
+    @Test
     void queryResponseArrayOutOfBoundsThrowsJsonPointerException() {
         MockServer.setStringResponse("{\"foo\":[\"bar\",\"baz\"]}");
 

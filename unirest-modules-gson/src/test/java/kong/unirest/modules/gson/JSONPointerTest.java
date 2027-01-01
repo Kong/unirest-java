@@ -247,6 +247,17 @@ class JSONPointerTest {
     }
 
     @Test
+    void uriFragmentQueryKeepsLiteralPlus() {
+        var whale = new JSONObject("{\"moby+dick\":\"whale\",\"moby dick\":\"book\"}");
+        assertEquals("whale", whale.query("#/moby+dick"));
+    }
+
+    @Test
+    void uriFragmentEncodesSpaceAsPercent20() {
+        assertEquals("#/moby%20dick", new JSONPointer("/moby dick").toURIFragment());
+    }
+
+    @Test
     void arrayIndexEqualToLengthOrNegativeThrowsOutOfBounds() {
         assertThatThrownBy(() -> obj.query("/foo/2"))
                 .isInstanceOf(JSONPointerException.class)

@@ -87,7 +87,7 @@ public class JSONPointer {
     private String toUriChunk() {
         try {
             StringBuilder sb = new StringBuilder("/");
-            sb.append(URLEncoder.encode(section, "UTF-8"));
+            sb.append(URLEncoder.encode(section, "UTF-8").replace("+", "%20"));
             if(next != null){
                 sb.append(next.toUriChunk());
             }
@@ -164,7 +164,7 @@ public class JSONPointer {
         if (!uriFragment) {
             return segment;
         }
-        return URLDecoder.decode(segment, StandardCharsets.UTF_8);
+        return URLDecoder.decode(segment.replace("+", "%2B"), StandardCharsets.UTF_8);
     }
 
     private static String unescape(String s){
