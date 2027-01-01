@@ -36,6 +36,7 @@ public class MockResponse<T> extends BaseResponse<T> {
     private final MockConfig mockConfig;
     private Optional<UnirestParsingException> ex = Optional.empty();
     private final T body;
+    private ObjectMapper bodyMapper;
 
     /**
      * Construct a mock Response
@@ -121,7 +122,7 @@ public class MockResponse<T> extends BaseResponse<T> {
 
     @Override
     protected String getRawBody() {
-        return String.valueOf(body);
+        return body == null || bodyMapper == null ? String.valueOf(body) : bodyMapper.writeValue(body);
     }
 
     @Override
@@ -137,6 +138,17 @@ public class MockResponse<T> extends BaseResponse<T> {
      */
     public MockResponse<T> withHeader(String key, String value) {
         getHeaders().add(key, value);
+        return this;
+    }
+
+    /**
+     * Write the raw body of the response with an ObjectMapper, as the server would, instead of with toString().
+     * The mapper only applies to this response, and is independent of the one used by the request or the config.
+     * @param mapper the ObjectMapper that writes the body
+     * @return this MockResponse
+     */
+    public MockResponse<T> serializeBodyWith(ObjectMapper mapper) {
+        this.bodyMapper = mapper;
         return this;
     }
 

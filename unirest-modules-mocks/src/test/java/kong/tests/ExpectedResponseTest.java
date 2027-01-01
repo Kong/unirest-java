@@ -27,6 +27,7 @@ package kong.tests;
 
 import kong.unirest.core.*;
 import kong.unirest.core.json.JSONObject;
+import kong.unirest.modules.gson.GsonObjectMapper;
 import org.junit.jupiter.api.Test;
 
 import static kong.unirest.core.HttpMethod.GET;
@@ -155,6 +156,29 @@ class ExpectedResponseTest extends Base {
                 .getBody();
 
         assertEquals("derp", pojo);
+    }
+
+    @Test
+    void canSerializeTheBodyOfAMockResponse() {
+        client.expect(GET, path)
+                .thenReturn(MockResponse.ok(new Pojo("breadfruit")).serializeBodyWith(new GsonObjectMapper()));
+
+        var pojo = Unirest.get(path).asObject(Pojo.class).getBody();
+
+        assertEquals("breadfruit", pojo.fruit);
+    }
+
+    @Test
+    void mockResponseDoesNotUseTheObjectMapperOfTheRequest() {
+        client.expect(GET, path)
+                .thenReturn(MockResponse.ok(new Pojo("breadfruit")).serializeBodyWith(new GsonObjectMapper()));
+
+        var body = Unirest.get(path)
+                .withObjectMapper(new DerpMapper())
+                .asString()
+                .getBody();
+
+        assertThatJson(body).isEqualTo("{\"fruit\":\"breadfruit\"}");
     }
 
     @Test
