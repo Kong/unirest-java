@@ -61,7 +61,7 @@ class MockResponseTest {
                 .withConfigOptions(c -> c.setObjectMapper(new ObjectMapper() {
                     @Override
                     public <T> T readValue(String value, Class<T> valueType) {
-                        return (T)new TransformedError();
+                        return (T) new TransformedError();
                     }
 
                     @Override
@@ -73,7 +73,7 @@ class MockResponseTest {
         assertEquals("Transformed!", response.mapError(TransformedError.class).message);
     }
 
-    class TransformedError {
+    static class TransformedError {
         String message = "Transformed!";
     }
 }

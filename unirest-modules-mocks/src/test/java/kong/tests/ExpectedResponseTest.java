@@ -31,7 +31,9 @@ import org.junit.jupiter.api.Test;
 
 import static kong.unirest.core.HttpMethod.GET;
 import static kong.unirest.core.HttpStatus.BAD_REQUEST;
+import static net.javacrumbs.jsonunit.assertj.JsonAssertions.assertThatJson;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 class ExpectedResponseTest extends Base {
 
@@ -173,8 +175,41 @@ class ExpectedResponseTest extends Base {
                 .withHeader("monster", "grover");
 
         HttpResponse<String> rez = Unirest.get(path).asString();
-        assertEquals(null, rez.getBody());
+        assertNull(rez.getBody());
         assertEquals("grover", rez.getHeaders().getFirst("monster"));
+    }
+
+    @Test
+    void justStrings(){
+        client.expect(GET, path)
+                .thenReturn(MockResponse.ok("Hi Mom"));
+
+        var result = Unirest.get(path).asString();
+        assertEquals("Hi Mom", result.getBody());
+    }
+
+    @Test
+    void usesTheToStringOfThebject(){
+        client.expect(GET, path)
+                .thenReturn(MockResponse.ok(new Object(){
+                    @Override
+                    public String toString(){
+                        return "Hi Mom";
+                    }
+                }));
+
+        var result = Unirest.get(path).asString();
+        assertEquals("Hi Mom", result.getBody());
+    }
+
+    @Test
+    void usingJsonNodes(){
+        client.expect(GET, path)
+                .thenReturn(new JSONObject("{\"fruit\": \"apple\"}"));
+
+        var result = Unirest.get(path).asJson();
+        assertThatJson(result.getBody().toString())
+                .isEqualTo("{\"fruit\": \"apple\"}");
     }
 
     private class DerpMapper implements ObjectMapper {
