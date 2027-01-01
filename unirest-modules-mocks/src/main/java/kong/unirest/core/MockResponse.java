@@ -25,6 +25,8 @@
 
 package kong.unirest.core;
 
+import kong.unirest.core.json.JSONElement;
+
 import java.util.Optional;
 import java.util.function.Consumer;
 
@@ -121,7 +123,19 @@ public class MockResponse<T> extends BaseResponse<T> {
 
     @Override
     protected String getRawBody() {
-        return String.valueOf(body);
+        // without a raw body the error mapping serializes the body with the object mapper
+        return body == null || isText() ? String.valueOf(body) : null;
+    }
+
+    String serializeBody(ObjectMapper mapper) {
+        if (body == null) {
+            return null;
+        }
+        return isText() ? body.toString() : mapper.writeValue(body);
+    }
+
+    private boolean isText() {
+        return body instanceof CharSequence || body instanceof JsonNode || body instanceof JSONElement;
     }
 
     @Override

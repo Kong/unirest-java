@@ -25,6 +25,7 @@
 
 package kong.unirest.core;
 
+import kong.tests.Pojo;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -71,6 +72,20 @@ class MockResponseTest {
                 }));
 
         assertEquals("Transformed!", response.mapError(TransformedError.class).message);
+    }
+
+    @Test
+    void canMapAnErrorFromAnObjectBody() {
+        var response = MockResponse.bad(new Pojo("breadfruit"));
+
+        assertEquals("breadfruit", response.mapError(Pojo.class).fruit);
+    }
+
+    @Test
+    void canMapAnErrorFromAJsonNodeBody() {
+        var response = MockResponse.bad(new JsonNode("{\"fruit\":\"breadfruit\"}"));
+
+        assertEquals("breadfruit", response.mapError(Pojo.class).fruit);
     }
 
     class TransformedError {

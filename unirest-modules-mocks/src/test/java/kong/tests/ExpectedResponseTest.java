@@ -156,6 +156,59 @@ class ExpectedResponseTest extends Base {
     }
 
     @Test
+    void canReturnAMockResponseWithAnObject() {
+        client.expect(GET, path)
+                .thenReturn(MockResponse.ok(new Pojo("breadfruit")));
+
+        var pojo = Unirest.get(path).asObject(Pojo.class).getBody();
+
+        assertEquals("breadfruit", pojo.fruit);
+    }
+
+    @Test
+    void mockResponseWithAnObjectUsesTheRequestObjectMapper() {
+        client.expect(GET, path)
+                .thenReturn(MockResponse.ok(new Pojo("breadfruit")));
+
+        var body = Unirest.get(path)
+                .withObjectMapper(new DerpMapper())
+                .asString()
+                .getBody();
+
+        assertEquals("derp", body);
+    }
+
+    @Test
+    void mockResponseWithAStringIsReturnedAsIs() {
+        client.expect(GET, path)
+                .thenReturn(MockResponse.ok("Call me Ishmael"));
+
+        var body = Unirest.get(path).asString().getBody();
+
+        assertEquals("Call me Ishmael", body);
+    }
+
+    @Test
+    void mockResponseWithAJsonNodeIsReturnedAsIs() {
+        client.expect(GET, path)
+                .thenReturn(MockResponse.ok(new JsonNode("{\"ship\":\"Pequod\"}")));
+
+        var body = Unirest.get(path).asString().getBody();
+
+        assertEquals("{\"ship\":\"Pequod\"}", body);
+    }
+
+    @Test
+    void mockResponseWithAJsonObjectIsReturnedAsIs() {
+        client.expect(GET, path)
+                .thenReturn(MockResponse.ok(new JSONObject("{\"ship\":\"Pequod\"}")));
+
+        var body = Unirest.get(path).asString().getBody();
+
+        assertEquals("{\"ship\":\"Pequod\"}", body);
+    }
+
+    @Test
     void canSetResponseHeaders() {
         client.expect(GET, path)
                 .thenReturn("foo")
