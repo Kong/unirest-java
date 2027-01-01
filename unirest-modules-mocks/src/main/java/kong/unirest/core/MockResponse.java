@@ -25,8 +25,6 @@
 
 package kong.unirest.core;
 
-import kong.unirest.core.json.JSONElement;
-
 import java.util.Optional;
 import java.util.function.Consumer;
 
@@ -38,6 +36,7 @@ public class MockResponse<T> extends BaseResponse<T> {
     private final MockConfig mockConfig;
     private Optional<UnirestParsingException> ex = Optional.empty();
     private final T body;
+    private ObjectMapper bodyMapper;
 
     /**
      * Construct a mock Response
@@ -123,19 +122,7 @@ public class MockResponse<T> extends BaseResponse<T> {
 
     @Override
     protected String getRawBody() {
-        // without a raw body the error mapping serializes the body with the object mapper
-        return body == null || isText() ? String.valueOf(body) : null;
-    }
-
-    String serializeBody(ObjectMapper mapper) {
-        if (body == null) {
-            return null;
-        }
-        return isText() ? body.toString() : mapper.writeValue(body);
-    }
-
-    private boolean isText() {
-        return body instanceof CharSequence || body instanceof JsonNode || body instanceof JSONElement;
+        return body == null || bodyMapper == null ? String.valueOf(body) : bodyMapper.writeValue(body);
     }
 
     @Override
@@ -151,6 +138,17 @@ public class MockResponse<T> extends BaseResponse<T> {
      */
     public MockResponse<T> withHeader(String key, String value) {
         getHeaders().add(key, value);
+        return this;
+    }
+
+    /**
+     * Write the raw body of the response with an ObjectMapper, as the server would, instead of with toString().
+     * The mapper only applies to this response, and is independent of the one used by the request or the config.
+     * @param mapper the ObjectMapper that writes the body
+     * @return this MockResponse
+     */
+    public MockResponse<T> serializeBodyWith(ObjectMapper mapper) {
+        this.bodyMapper = mapper;
         return this;
     }
 

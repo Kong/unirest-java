@@ -26,6 +26,7 @@
 package kong.unirest.core;
 
 import kong.tests.Pojo;
+import kong.unirest.modules.gson.GsonObjectMapper;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -75,15 +76,9 @@ class MockResponseTest {
     }
 
     @Test
-    void canMapAnErrorFromAnObjectBody() {
-        var response = MockResponse.bad(new Pojo("breadfruit"));
-
-        assertEquals("breadfruit", response.mapError(Pojo.class).fruit);
-    }
-
-    @Test
-    void canMapAnErrorFromAJsonNodeBody() {
-        var response = MockResponse.bad(new JsonNode("{\"fruit\":\"breadfruit\"}"));
+    void canMapAnErrorFromASerializedBody() {
+        var response = MockResponse.bad(new Pojo("breadfruit"))
+                .serializeBodyWith(new GsonObjectMapper());
 
         assertEquals("breadfruit", response.mapError(Pojo.class).fruit);
     }

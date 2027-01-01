@@ -201,6 +201,23 @@ The mocking framework will use whatever ObjectMapper is configured with Unirest 
     }
 ```
 
+A `MockResponse` sends the `toString()` of its body. To send a Pojo as JSON, give the response the ObjectMapper the server would use. It does not have to be the one configured with Unirest.
+
+```java
+    @Test
+    void mockResponseWithAPojo() {
+        MockClient mock = MockClient.register();
+
+        mock.expect(HttpMethod.GET, "http://zombo.com")
+                .thenReturn(MockResponse.of(418, new Teapot())
+                        .serializeBodyWith(new GsonObjectMapper()));
+
+        var response = Unirest.get("http://zombo.com").asString();
+
+        assertEquals("{\"brewstatus\":\"on\"}", response.getBody());
+    }
+```
+
 ## Mocking Server-Sent Events
 Register SSE expectations with `expectSSE`, supplying the expected URL. You can also match query parameters and headers; the request must match the configured expectation.
 

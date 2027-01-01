@@ -108,7 +108,7 @@ class ExpectedResponseRecord implements ExpectedResponse, ResponseBuilder {
     }
 
     private ExpectedResponse thenReturn(MockResponse res) {
-        this.response = res::serializeBody;
+        this.response = o -> res.getBody() == null ? null : res.getRawBody();
         return withStatus(res.getStatus(), res.getStatusText())
                 .withHeaders(res.getHeaders());
     }
