@@ -32,6 +32,18 @@ import static org.assertj.core.api.Assertions.assertThat;
 class HttpRequestMultiPartTest {
 
     @Test
+    void addingAFieldToACopyDoesNotChangeTheOriginal() {
+        var original = new HttpRequestBody(new Config(), HttpMethod.POST, "http://pequod.example/whales")
+                .field("ship", "Pequod");
+
+        HttpRequestMultiPart copy = RequestFactory.copy(original);
+        copy.field("captain", "Ahab");
+
+        assertThat(original.multiParts()).extracting(BodyPart::getName).containsExactly("ship");
+        assertThat(copy.multiParts()).extracting(BodyPart::getName).containsExactly("ship", "captain");
+    }
+
+    @Test
     void copyConstructorPreservesMultipartMode() {
         var config = new Config();
         var original = new HttpRequestBody(config, HttpMethod.POST, "http://pequod.example/whales")

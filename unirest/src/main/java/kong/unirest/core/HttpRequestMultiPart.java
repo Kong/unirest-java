@@ -49,7 +49,7 @@ class HttpRequestMultiPart extends BaseRequest<MultipartBody> implements Multipa
     HttpRequestMultiPart(HttpRequestMultiPart httpRequest) {
         super(httpRequest);
         this.charSet = httpRequest.getCharset();
-        this.parameters = httpRequest.parameters;
+        this.parameters.addAll(httpRequest.parameters);
         this.mode = httpRequest.mode;
         this.forceMulti = httpRequest.forceMulti;
         this.monitor = httpRequest.monitor;

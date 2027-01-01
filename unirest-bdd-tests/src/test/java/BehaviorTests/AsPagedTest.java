@@ -37,6 +37,22 @@ import static org.assertj.core.api.Assertions.assertThat;
 class AsPagedTest extends BddTest {
 
     @Test
+    void formFieldsAddedForOnePageDoNotCarryOverToTheNext() {
+        MockServer.expectedPages(2);
+        var request = Unirest.post(MockServer.PAGED).field("ship", "Pequod");
+
+        PagedList<RequestCapture> result = request.asPaged(
+                r -> ((MultipartBody) r).field("watch", r.getUrl().equals(MockServer.PAGED) ? "first" : "second")
+                        .asObject(RequestCapture.class),
+                r -> r.getHeaders().getFirst("nextPage")
+        );
+
+        assertThat(result).hasSize(2);
+        result.get(0).getBody().assertBody("ship=Pequod&watch=first");
+        result.get(1).getBody().assertBody("ship=Pequod&watch=second");
+    }
+
+    @Test
     void canFollowPaging() {
         MockServer.expectedPages(10);
 
