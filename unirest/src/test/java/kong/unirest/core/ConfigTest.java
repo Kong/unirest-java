@@ -32,12 +32,15 @@ import org.mockito.InjectMocks;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import javax.net.ssl.SSLContext;
+import java.net.Authenticator;
 import java.net.CookieManager;
 import java.security.KeyStore;
 import java.time.Duration;
+import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 
@@ -192,6 +195,66 @@ class ConfigTest {
         assertTrue(config.isVerifySsl());
         assertArrayEquals(new String[]{"TLSv1.3"}, config.getProtocols());
         assertArrayEquals(new String[]{"TLS_AES_256_GCM_SHA384"}, config.getCiphers());
+    }
+
+    @Test
+    void cannotChangeExecutorOnceTheClientIsBuilt() {
+        var executor = mock(Executor.class);
+        config.getClient();
+
+        assertThatThrownBy(() -> config.executor(executor))
+                .isInstanceOf(UnirestConfigException.class)
+                .hasMessageStartingWith("Http Clients are already built");
+        assertThatThrownBy(() -> config.executor(null))
+                .isInstanceOf(UnirestConfigException.class)
+                .hasMessageStartingWith("Http Clients are already built");
+
+        assertNull(config.getCustomExecutor());
+    }
+
+    @Test
+    void cannotChangeUseSystemPropertiesOnceTheClientIsBuilt() {
+        config.getClient();
+
+        assertThatThrownBy(() -> config.useSystemProperties(true))
+                .isInstanceOf(UnirestConfigException.class)
+                .hasMessageStartingWith("Http Clients are already built");
+        assertThatThrownBy(() -> config.useSystemProperties(false))
+                .isInstanceOf(UnirestConfigException.class)
+                .hasMessageStartingWith("Http Clients are already built");
+
+        assertFalse(config.useSystemProperties());
+    }
+
+    @Test
+    void cannotChangeAuthenticatorOnceTheClientIsBuilt() {
+        var authenticator = mock(Authenticator.class);
+        config.getClient();
+
+        assertThatThrownBy(() -> config.authenticator(authenticator))
+                .isInstanceOf(UnirestConfigException.class)
+                .hasMessageStartingWith("Http Clients are already built");
+        assertThatThrownBy(() -> config.authenticator(null))
+                .isInstanceOf(UnirestConfigException.class)
+                .hasMessageStartingWith("Http Clients are already built");
+
+        assertNull(config.getAuthenticator());
+    }
+
+    @Test
+    void canChangeClientBuilderSettingsAfterAReset() {
+        var executor = mock(Executor.class);
+        var authenticator = mock(Authenticator.class);
+        config.getClient();
+        config.reset();
+
+        config.executor(executor)
+                .useSystemProperties(true)
+                .authenticator(authenticator);
+
+        assertSame(executor, config.getCustomExecutor());
+        assertTrue(config.useSystemProperties());
+        assertSame(authenticator, config.getAuthenticator());
     }
 
     @Test

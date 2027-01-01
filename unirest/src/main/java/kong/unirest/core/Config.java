@@ -223,12 +223,14 @@ public class Config {
      * Sets a custom executor for requests
      * @param executor – the Executor
      * @return this config builder
+     * @throws UnirestConfigException if called after the client has been built
      * Implementation Note:
      * The default executor uses a thread pool, with a custom thread factory.
      * If a security manager has been installed, the thread factory creates
      * threads that run with an access control context that has no permissions.
      */
     public Config executor(Executor executor){
+        validateClientsNotRunning();
         this.customExecutor  = executor;
         return this;
     }
@@ -584,9 +586,11 @@ public class Config {
      *
      * @param value {@code true} to use system properties, {@code false} to ignore them (default)
      * @return this config object for method chaining
+     * @throws UnirestConfigException if called after the client has been built
      * @see #useSystemProperties()
      */
     public Config useSystemProperties(boolean value) {
+        validateClientsNotRunning();
         this.useSystemProperties = value;
         return this;
     }
@@ -1210,9 +1214,11 @@ public class Config {
      *
      * @param auth the {@link Authenticator} to use for authentication challenges
      * @return this config object for method chaining
+     * @throws UnirestConfigException if called after the client has been built
      * @see #getAuthenticator()
      */
     public Config authenticator(Authenticator auth) {
+        validateClientsNotRunning();
         this.authenticator = auth;
         return this;
     }
