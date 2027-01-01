@@ -145,6 +145,19 @@ public class GsonObjectMapper implements ObjectMapper {
         public JsonElement serialize(T dateObj, Type type, JsonSerializationContext jsonSerializationContext) {
             return new JsonPrimitive(dateObj.toString());
         }
+
+        protected ZonedDateTime toZonedDateTime(TemporalAccessor dt) {
+            if (dt.isSupported(ChronoField.INSTANT_SECONDS)) {
+                return ZonedDateTime.from(dt);
+            } else if (dt.isSupported(ChronoField.HOUR_OF_DAY)) {
+                return LocalDateTime.from(dt).atZone(ZoneId.systemDefault());
+            } else {
+                ZoneId zone = dt.isSupported(ChronoField.OFFSET_SECONDS)
+                        ? ZoneOffset.from(dt)
+                        : ZoneId.systemDefault();
+                return LocalDate.from(dt).atStartOfDay(zone);
+            }
+        }
     }
 
     private static class CalendarSerializer extends DateTimeAdapter<Calendar> {
@@ -162,15 +175,7 @@ public class GsonObjectMapper implements ObjectMapper {
 
         @Override
         Calendar from(TemporalAccessor dt) {
-            return GregorianCalendar.from(toZonedInstance(dt));
-        }
-
-        private ZonedDateTime toZonedInstance(TemporalAccessor dt) {
-            if(dt.isSupported(ChronoField.HOUR_OF_DAY)){
-                return ZonedDateTime.from(dt);
-            } else {
-                return LocalDate.from(dt).atStartOfDay(ZoneId.systemDefault());
-            }
+            return GregorianCalendar.from(toZonedDateTime(dt));
         }
     }
 
@@ -185,14 +190,11 @@ public class GsonObjectMapper implements ObjectMapper {
             return Date.from(toInstant(dt));
         }
 
-        private Instant toInstant(TemporalAccessor dt){
+        private Instant toInstant(TemporalAccessor dt) {
             if (dt.isSupported(ChronoField.INSTANT_SECONDS)) {
                 return Instant.from(dt);
-            }else if(dt.isSupported(ChronoField.HOUR_OF_DAY)){
-                return LocalDateTime.from(dt).atZone(ZoneId.systemDefault()).toInstant();
-            } else {
-                return LocalDate.from(dt).atStartOfDay(ZoneId.systemDefault()).toInstant();
             }
+            return toZonedDateTime(dt).toInstant();
         }
 
         @Override
@@ -210,7 +212,10 @@ public class GsonObjectMapper implements ObjectMapper {
 
         @Override
         OffsetDateTime from(TemporalAccessor dt) {
-            return OffsetDateTime.from(dt);
+            if (dt.isSupported(ChronoField.INSTANT_SECONDS)) {
+                return OffsetDateTime.from(dt);
+            }
+            return toZonedDateTime(dt).toOffsetDateTime();
         }
     }
 
@@ -222,11 +227,7 @@ public class GsonObjectMapper implements ObjectMapper {
 
         @Override
         ZonedDateTime from(TemporalAccessor dt) {
-            if(dt.isSupported(ChronoField.HOUR_OF_DAY)){
-                return ZonedDateTime.from(dt);
-            } else {
-                return LocalDateTime.from(dt).atZone(ZoneId.systemDefault());
-            }
+            return toZonedDateTime(dt);
         }
     }
 

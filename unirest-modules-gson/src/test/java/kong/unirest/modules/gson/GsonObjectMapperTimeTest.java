@@ -36,6 +36,7 @@ import java.util.Date;
 import java.util.GregorianCalendar;
 import java.util.TimeZone;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -94,6 +95,13 @@ class GsonObjectMapperTimeTest {
         var back = getTestDate("date", "1985-07-03");
 
         assertEquals(489196800000L, back.getDate().getTime());
+    }
+
+    @Test
+    void deserializeDate_iso_date_with_offset() {
+        var back = getTestDate("date", "1985-07-03+02:00");
+
+        assertEquals(LocalDate.parse("1985-07-03").atStartOfDay(ZoneOffset.of("+02:00")).toInstant().toEpochMilli(), back.getDate().getTime());
     }
 
     @Test
@@ -183,6 +191,20 @@ class GsonObjectMapperTimeTest {
     }
 
     @Test
+    void deserializeCalendar_iso_date_with_offset() {
+        var back = getTestDate("calendar", "1985-07-03+02:00");
+
+        assertEquals(LocalDate.parse("1985-07-03").atStartOfDay(ZoneOffset.of("+02:00")).toInstant().toEpochMilli(), back.getCalendar().getTimeInMillis());
+    }
+
+    @Test
+    void deserializeCalendar_iso_local_datetime() {
+        var back = getTestDate("calendar", "1985-07-03T18:30:00.042");
+
+        assertEquals(489263400042L, back.getCalendar().getTimeInMillis());
+    }
+
+    @Test
     void deserializeCalendar_iso_datetime_Errors() {
         var ex = assertThrows(UnirestException.class, () -> getTestDate("calendar", "Leeeeeeeroy Jenkins!"));
         assertEquals("Could Not Parse as java.util.Calendar: Leeeeeeeroy Jenkins!", ex.getMessage());
@@ -246,10 +268,66 @@ class GsonObjectMapperTimeTest {
     }
 
     @Test
+    void deserializeZonedDateTime_iso_date() {
+        var back = getTestDate("zonedDateTime", "1985-07-03");
+
+        assertEquals(LocalDate.parse("1985-07-03").atStartOfDay(ZoneId.systemDefault()), back.getZonedDateTime());
+    }
+
+    @Test
+    void deserializeZonedDateTime_iso_date_with_offset() {
+        var back = getTestDate("zonedDateTime", "1985-07-03+02:00");
+
+        assertEquals(LocalDate.parse("1985-07-03").atStartOfDay(ZoneOffset.of("+02:00")), back.getZonedDateTime());
+    }
+
+    @Test
+    void deserializeZonedDateTime_iso_local_datetime() {
+        var back = getTestDate("zonedDateTime", "1985-07-03T18:30:00.042");
+
+        assertEquals(LocalDateTime.parse("1985-07-03T18:30:00.042").atZone(ZoneId.systemDefault()), back.getZonedDateTime());
+    }
+
+    @Test
+    void deserializeZonedDateTime_null() {
+        var back = getTestDate("zonedDateTime", null);
+
+        assertNull(back.getZonedDateTime());
+    }
+
+    @Test
+    void deserializeZonedDateTime_emptyString() {
+        assertThatThrownBy(() -> getTestDate("zonedDateTime", ""))
+                .isInstanceOf(UnirestException.class)
+                .hasMessage("Could Not Parse as java.time.ZonedDateTime: ");
+    }
+
+    @Test
     void deserializeOffset_iso_with_offset() {
         var back = getTestDate("offsetDateTime", "1985-07-03T18:30:00.042+02:00");
 
         assertEquals(OffsetDateTime.parse("1985-07-03T18:30:00.042+02:00"), back.getOffsetDateTime());
+    }
+
+    @Test
+    void deserializeOffset_iso_date() {
+        var back = getTestDate("offsetDateTime", "1985-07-03");
+
+        assertEquals(LocalDate.parse("1985-07-03").atStartOfDay(ZoneId.systemDefault()).toOffsetDateTime(), back.getOffsetDateTime());
+    }
+
+    @Test
+    void deserializeOffset_iso_date_with_offset() {
+        var back = getTestDate("offsetDateTime", "1985-07-03+02:00");
+
+        assertEquals(LocalDate.parse("1985-07-03").atStartOfDay(ZoneOffset.of("+02:00")).toOffsetDateTime(), back.getOffsetDateTime());
+    }
+
+    @Test
+    void deserializeOffset_iso_local_datetime() {
+        var back = getTestDate("offsetDateTime", "1985-07-03T18:30:00.042");
+
+        assertEquals(LocalDateTime.parse("1985-07-03T18:30:00.042").atZone(ZoneId.systemDefault()).toOffsetDateTime(), back.getOffsetDateTime());
     }
 
     @Test
