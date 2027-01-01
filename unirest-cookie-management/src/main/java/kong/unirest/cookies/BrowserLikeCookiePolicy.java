@@ -103,10 +103,6 @@ public class BrowserLikeCookiePolicy implements CookiePolicy {
             return true;
         }
 
-        if (isNumericLabels(domain)) {
-            return false;
-        }
-
         if (domain.indexOf('.') == -1) {
             return false;
         }
