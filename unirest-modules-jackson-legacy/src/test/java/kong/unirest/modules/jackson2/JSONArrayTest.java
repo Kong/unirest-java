@@ -556,6 +556,16 @@ class JSONArrayTest {
         assertEquals(-321, indexed.getInt(3));
     }
 
+    @Test
+    void putNullNumber() {
+        var array = new JSONArray();
+        array.put((Number) null);
+
+        assertEquals(1, array.length());
+        assertTrue(array.isNull(0));
+        assertEquals("[null]", array.toString());
+    }
+
     public static void assertNotType(Executable exRunnable, String message) {
         JSONException ex = assertThrows(JSONException.class, exRunnable);
         assertEquals(message, ex.getMessage());
