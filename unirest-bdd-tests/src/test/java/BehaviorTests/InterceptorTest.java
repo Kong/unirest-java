@@ -99,6 +99,27 @@ class InterceptorTest extends BddTest {
     }
 
     @Test
+    void canMapAnInterceptorFailure() throws Exception {
+        Unirest.config().httpClient(TestUtil.getFailureClient()).interceptor(interceptor);
+        interceptor.failResponse = true;
+
+        var mapped = Unirest.get(MockServer.GET).asString().map(body -> 0);
+
+        assertEquals(542, mapped.getStatus());
+        assertEquals(0, mapped.getBody());
+    }
+
+    @Test
+    void canHandleATypedAsyncInterceptorFailure() throws Exception {
+        Unirest.config().httpClient(TestUtil.getFailureAsyncClient()).interceptor(interceptor);
+        interceptor.failResponse = true;
+
+        var response = Unirest.get(MockServer.GET).asStringAsync().get();
+
+        response.ifFailure(RequestCapture.class, failure -> assertEquals(542, failure.getStatus()));
+    }
+
+    @Test
     void totalAsyncFailure_Recovery() throws Exception {
         interceptor.failResponse = true;
         Unirest.config()

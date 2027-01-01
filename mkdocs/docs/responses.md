@@ -78,6 +78,8 @@ Sometimes with REST API's the service will return a error object that can be par
            });
 ```
 
+If an interceptor returns a `FailedResponse` from `onFail`, the typed `ifFailure` callback receives a response with status 542 and a null error body. You can use `map` to supply a fallback body. The mapped response keeps the failure status and original cause.
+
 ### Mapping one body type to another without an object mapper
 If you don't want to provide a full ObjectMapper implementation you may  use  a simple function to map the response
 

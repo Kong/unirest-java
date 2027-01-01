@@ -36,6 +36,7 @@ import java.util.function.Function;
  */
 public class FailedResponse<T> implements HttpResponse<T> {
     private final Exception failureReason;
+    private final T body;
 
     /**
      * Build a elaborate lie from a failure.
@@ -43,7 +44,12 @@ public class FailedResponse<T> implements HttpResponse<T> {
      * @param e where it all went wrong.
      */
     public FailedResponse(Exception e) {
+        this(e, null);
+    }
+
+    private FailedResponse(Exception e, T mappedBody) {
         this.failureReason = e;
+        this.body = mappedBody;
     }
 
     /**
@@ -76,11 +82,11 @@ public class FailedResponse<T> implements HttpResponse<T> {
     }
 
     /**
-     * @return null, because there was no response
+     * @return the mapped body, or null for the original failure
      */
     @Override
     public T getBody() {
-        return null;
+        return body;
     }
 
     /**
@@ -93,22 +99,22 @@ public class FailedResponse<T> implements HttpResponse<T> {
 
     /**
      * @param func a function to transform a body type to something else.
-     * @param <V> always null
+     * @param <V> the mapped body type
      * @return another object
      */
     @Override
     public <V> V mapBody(Function<T, V> func) {
-        return func.apply(null);
+        return func.apply(getBody());
     }
 
     /**
      * @param func a function to transform a body type to something else.
-     * @param <V> always null
+     * @param <V> the mapped body type
      * @return another response
      */
     @Override
     public <V> HttpResponse<V> map(Function<T, V> func) {
-        return (HttpResponse<V>) func.apply(null);
+        return new FailedResponse<>(failureReason, mapBody(func));
     }
 
     /**
@@ -133,15 +139,14 @@ public class FailedResponse<T> implements HttpResponse<T> {
     }
 
     /**
-     * @param errorClass the class to transform the body to. However as the body is null
-     *                   in this case it will also be null
+     * @param errorClass the error type. There is no server response to parse, so the error body is null.
      * @param consumer a function to consume a failed HttpResponse
      *                 always called in this case
      * @return this HttpResponse
      */
     @Override
     public <E> HttpResponse<T> ifFailure(Class<? extends E> errorClass, Consumer<HttpResponse<E>> consumer) {
-        consumer.accept(null);
+        consumer.accept(new FailedResponse<>(failureReason));
         return this;
     }
 
@@ -155,8 +160,7 @@ public class FailedResponse<T> implements HttpResponse<T> {
     }
 
     /**
-     * Map the body to an error object, however because the body in this case is always
-     * null this will always return null
+     * There is no server response to parse, even after mapping the body.
      * @param errorClass the class for the error
      * @param <E> the error type
      * @return null
