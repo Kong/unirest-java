@@ -28,6 +28,7 @@ package kong.unirest.cookies;
 import java.net.CookiePolicy;
 import java.net.HttpCookie;
 import java.net.URI;
+import java.util.regex.Pattern;
 
 import static java.util.Locale.ROOT;
 
@@ -47,6 +48,7 @@ import static java.util.Locale.ROOT;
  */
 public class BrowserLikeCookiePolicy implements CookiePolicy {
 
+    private static final Pattern NUMERIC_LABELS = Pattern.compile("[0-9]+(\\.[0-9]+)*");
     private final PublicSuffixMatcher publicSuffixes;
 
     /**
@@ -101,8 +103,6 @@ public class BrowserLikeCookiePolicy implements CookiePolicy {
             return true;
         }
 
-        // A domain made only of numeric labels is part of an IP address, never a
-        // registrable domain that other hosts can share.
         if (isNumericLabels(domain)) {
             return false;
         }
@@ -118,22 +118,10 @@ public class BrowserLikeCookiePolicy implements CookiePolicy {
     }
 
     private static boolean isIpAddress(String host) {
-        // Octets may be written with leading zeros (0177.0.0.1 is 177.0.0.1), so
-        // an octet is not limited to three digits.
-        return host.startsWith("[") || host.indexOf(':') >= 0 || isNumericLabels(host);
+        return host.startsWith("[") || isNumericLabels(host);
     }
 
     private static boolean isNumericLabels(String value) {
-        if (value.isEmpty()) {
-            return false;
-        }
-        for (int i = 0; i < value.length(); i++) {
-            char c = value.charAt(i);
-            if (c != '.' && (c < '0' || c > '9')) {
-                return false;
-            }
-        }
-        return value.charAt(0) != '.' && value.charAt(value.length() - 1) != '.'
-                && !value.contains("..");
+        return NUMERIC_LABELS.matcher(value).matches();
     }
 }
