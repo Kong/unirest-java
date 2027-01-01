@@ -88,6 +88,14 @@ class BrowserLikeCookiePolicyTest {
     }
 
     @Test
+    void doesNotStoreCookiesForPartOfALeadingZeroIpAddress() throws Exception {
+        addCookie("http://0177.0.0.1/", List.of("session=attacker; Domain=0.1"));
+
+        assertThat(cookiesSentTo("http://127.0.0.1/")).isEmpty();
+        assertThat(cookiesSentTo("http://10.0.0.1/")).isEmpty();
+    }
+
+    @Test
     void storesCookiesForAnIpAddressHost() throws Exception {
         addCookie("http://10.0.0.1/", List.of("ip=1; Domain=10.0.0.1"));
         addCookie("http://[::1]:8080/", List.of("ipv6=1"));

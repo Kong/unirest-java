@@ -48,7 +48,7 @@ import static java.util.Locale.ROOT;
  */
 public class BrowserLikeCookiePolicy implements CookiePolicy {
 
-    private static final Pattern IPV4 = Pattern.compile("\\d{1,3}(\\.\\d{1,3}){3}");
+    private static final Pattern NUMERIC_LABELS = Pattern.compile("[0-9]+(\\.[0-9]+)*");
     private final PublicSuffixMatcher publicSuffixes;
 
     /**
@@ -114,6 +114,6 @@ public class BrowserLikeCookiePolicy implements CookiePolicy {
     }
 
     private static boolean isIpAddress(String host) {
-        return host.startsWith("[") || IPV4.matcher(host).matches();
+        return host.startsWith("[") || NUMERIC_LABELS.matcher(host).matches();
     }
 }
