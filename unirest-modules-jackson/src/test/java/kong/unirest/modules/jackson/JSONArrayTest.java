@@ -596,10 +596,14 @@ class JSONArrayTest {
     }
 
     @Test
-    void constructNestedPrimitiveArrayAndRejectNull() {
+    void constructNestedPrimitiveArray() {
         var nested = new JSONArray(new int[][]{{1, 2}, {3, 4}});
 
         assertThat(nested.toString()).isEqualTo("[[1,2],[3,4]]");
+    }
+
+    @Test
+    void constructFromNullObjectIsRejected() {
         assertThatThrownBy(() -> new JSONArray((Object) null))
                 .isInstanceOf(JSONException.class)
                 .hasMessage("JSONArray initial value should be a string or collection or array.");
