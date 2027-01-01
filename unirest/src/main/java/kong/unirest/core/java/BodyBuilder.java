@@ -132,10 +132,8 @@ class BodyBuilder {
         if (part.isFile()) {
             if (part instanceof FilePart) {
                 try {
-                    builder.filePart(part.getName(),
-                            ((File) part.getValue()).toPath(),
-                            contentType,
-                            part.getHeaders());
+                    builder.filePart(part.getName(), standardizeName(part, o.getMode()),
+                            ((File) part.getValue()).toPath(), contentType, part.getHeaders());
                 } catch (FileNotFoundException e) {
                     throw new UnirestException(e);
                 }

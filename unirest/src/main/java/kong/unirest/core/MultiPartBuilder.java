@@ -195,7 +195,7 @@ public class MultiPartBuilder {
         if (fieldValue instanceof InputStream) {
             return new InputStreamPart(partName, (InputStream) fieldValue, getMimeType(), fName, headers);
         } else if (fieldValue instanceof File) {
-            return new FilePart((File) fieldValue, partName, getMimeType(), headers);
+            return new FilePart((File) fieldValue, partName, getMimeType(), fName, headers);
         } else if (fieldValue instanceof byte[]) {
             var contentType = partContentType == null ? ContentType.APPLICATION_OCTET_STREAM : partContentType;
             return new ByteArrayPart(partName, (byte[]) fieldValue, contentType, fName, headers);

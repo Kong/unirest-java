@@ -25,11 +25,13 @@
 
 package kong.unirest.core.java;
 
+import kong.unirest.core.MultiPartBuilder;
 import kong.unirest.core.MultipartBody;
 import kong.unirest.core.MultipartMode;
 import kong.unirest.core.Unirest;
 import kong.unirest.core.UnirestInstance;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -39,6 +41,8 @@ import java.io.ByteArrayOutputStream;
 import java.net.http.HttpRequest;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Flow;
@@ -133,6 +137,72 @@ class BodyBuilderTest {
                     + "Content-Type: application/octet-stream\r\n"
                     + "\r\n"
                     + "data\r\n"
+                    + "--b--\r\n", body(request));
+        }
+    }
+
+    @Test
+    void sendsAFilePartWithCustomFileName(@TempDir Path tempDir) throws Exception {
+        var file = tempDir.resolve("pequod.txt");
+        Files.writeString(file, "Call me Ishmael", StandardCharsets.UTF_8);
+
+        try (var client = Unirest.spawnInstance()) {
+            var request = client.post("http://localhost/upload")
+                    .field(MultiPartBuilder.named("log")
+                            .value(file.toFile())
+                            .fileName("moby-dick.txt")
+                            .contentType("text/plain"))
+                    .boundary("b");
+
+            assertEquals("--b\r\n"
+                    + "Content-Disposition: form-data; name=\"log\"; filename=\"moby-dick.txt\"\r\n"
+                    + "Content-Type: text/plain\r\n"
+                    + "\r\n"
+                    + "Call me Ishmael\r\n"
+                    + "--b--\r\n", body(request));
+        }
+    }
+
+    @Test
+    void sendsAFilePartWithDefaultFileNameWhenOmitted(@TempDir Path tempDir) throws Exception {
+        var file = tempDir.resolve("pequod.txt");
+        Files.writeString(file, "Call me Ishmael", StandardCharsets.UTF_8);
+
+        try (var client = Unirest.spawnInstance()) {
+            var request = client.post("http://localhost/upload")
+                    .field(MultiPartBuilder.named("log")
+                            .value(file.toFile())
+                            .contentType("text/plain"))
+                    .boundary("b");
+
+            assertEquals("--b\r\n"
+                    + "Content-Disposition: form-data; name=\"log\"; filename=\"pequod.txt\"\r\n"
+                    + "Content-Type: text/plain\r\n"
+                    + "\r\n"
+                    + "Call me Ishmael\r\n"
+                    + "--b--\r\n", body(request));
+        }
+    }
+
+    @Test
+    void standardizesFilePartCustomFileNameInStrictMode(@TempDir Path tempDir) throws Exception {
+        var file = tempDir.resolve("pequod.txt");
+        Files.writeString(file, "Call me Ishmael", StandardCharsets.UTF_8);
+
+        try (var client = Unirest.spawnInstance()) {
+            var request = client.post("http://localhost/upload")
+                    .field(MultiPartBuilder.named("log")
+                            .value(file.toFile())
+                            .fileName("moby-äöü.txt")
+                            .contentType("text/plain"))
+                    .mode(MultipartMode.STRICT)
+                    .boundary("b");
+
+            assertEquals("--b\r\n"
+                    + "Content-Disposition: form-data; name=\"log\"; filename=\"moby-???.txt\"\r\n"
+                    + "Content-Type: text/plain\r\n"
+                    + "\r\n"
+                    + "Call me Ishmael\r\n"
                     + "--b--\r\n", body(request));
         }
     }

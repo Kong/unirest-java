@@ -202,11 +202,27 @@ final class MultipartBodyPublisher implements BodyPublisher {
          */
         MultipartBodyPublisher.Builder filePart(String name, Path file, String mediaType, Headers additionalHeaders)
                 throws FileNotFoundException {
-            requireNonNull(name, "name");
             requireNonNull(file, "file");
-            requireNonNull(mediaType, "mediaType");
             Path filenameComponent = file.getFileName();
             String filename = filenameComponent != null ? filenameComponent.toString() : "";
+            return filePart(name, filename, file, mediaType, additionalHeaders);
+        }
+
+        /**
+         * Adds a file form field with given name, filename, file and media type.
+         *
+         * @param name the field's name
+         * @param filename the field's filename
+         * @param file the file's path
+         * @param mediaType the part's media type
+         * @throws FileNotFoundException if a file with the given path cannot be found
+         */
+        MultipartBodyPublisher.Builder filePart(String name, String filename, Path file, String mediaType, Headers additionalHeaders)
+                throws FileNotFoundException {
+            requireNonNull(name, "name");
+            requireNonNull(filename, "filename");
+            requireNonNull(file, "file");
+            requireNonNull(mediaType, "mediaType");
             PartPublisher publisher =
                     new PartPublisher(BodyPublishers.ofFile(file), mediaType);
             return formPart(name, filename, publisher, mediaType, additionalHeaders);
