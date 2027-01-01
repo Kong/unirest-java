@@ -168,6 +168,57 @@ class QueryParamsTest {
     }
 
     @Test
+    void ignoreQuestionMarkInFragment() {
+        var q = parse("#whale?captain=ahab&mate=starbuck");
+
+        assertThatPairs(q)
+                .hasSize(0);
+    }
+
+    @Test
+    void ignoreFragmentStartingWithQuestionMark() {
+        var q = parse("#?captain=ahab");
+
+        assertThatPairs(q)
+                .hasSize(0);
+    }
+
+    @Test
+    void ignoreQuestionMarkInFragmentAfterQuery() {
+        var q = parse("?captain=ahab#whale?mate=starbuck");
+
+        assertThatPairs(q)
+                .hasSize(1)
+                .containsPair("captain", "ahab");
+    }
+
+    @Test
+    void emptyBody() {
+        assertThatPairs(fromBody("").getQueryParams())
+                .hasSize(0);
+    }
+
+    @Test
+    void fromBodyPreservesHashInValue() {
+        var q = fromBody("ship=pequod#1&captain=ahab").getQueryParams();
+
+        assertThatPairs(q)
+                .hasSize(2)
+                .containsPair("ship", "pequod#1")
+                .containsPair("captain", "ahab");
+    }
+
+    @Test
+    void fromBodyPreservesHashInKey() {
+        var q = fromBody("#log=moby&mate=ishmael").getQueryParams();
+
+        assertThatPairs(q)
+                .hasSize(2)
+                .containsPair("#log", "moby")
+                .containsPair("mate", "ishmael");
+    }
+
+    @Test
     void malformedEncodings() {
         assertThatThrownBy(() -> fromURI("http://l?a=100%").getQueryParams())
                 .isInstanceOf(IllegalArgumentException.class)
