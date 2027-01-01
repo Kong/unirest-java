@@ -16,6 +16,7 @@
     <suppress checks="MethodLength" files="ApacheAsyncClient.java"/>
     <suppress checks="MethodLength" files="CoreFactory.java"/>
     <suppress checks="MethodLength" files="Cookie.java"/>
+    <suppress checks="MethodLength" files="BrowserLikeCookiePolicy.java"/>
 
     <!-- tmp while we work this out -->
     <suppress checks="." files="kong[\\/]unirest[\\/]core[\\/]java[\\/]"/>
