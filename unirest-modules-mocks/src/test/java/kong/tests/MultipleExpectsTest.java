@@ -30,6 +30,7 @@ import org.junit.jupiter.api.Test;
 
 import static kong.unirest.core.HttpMethod.GET;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 class MultipleExpectsTest extends Base {
 
@@ -117,5 +118,56 @@ class MultipleExpectsTest extends Base {
         assertEquals("two", second);
 
         client.verifyAll();
+    }
+
+    @Test
+    void matchesRepeatedQueryParams() {
+        client.expect(GET, path + "?crew=ishmael&crew=queequeg").thenReturn("Call me Ishmael");
+
+        var body = Unirest.get(path + "?crew=ishmael&crew=queequeg").asString().getBody();
+
+        assertEquals("Call me Ishmael", body);
+    }
+
+    @Test
+    void matchesRepeatedHeaders() {
+        client.expect(GET, path)
+                .header("crew", "ishmael")
+                .header("crew", "queequeg")
+                .thenReturn("Call me Ishmael");
+
+        var body = Unirest.get(path)
+                .header("crew", "ishmael")
+                .header("crew", "queequeg")
+                .asString()
+                .getBody();
+
+        assertEquals("Call me Ishmael", body);
+    }
+
+    @Test
+    void repeatedQueryParamsDoNotHideAMissingParam() {
+        client.expect(GET, path + "?crew=ishmael&crew=queequeg&ship=pequod").thenReturn("Call me Ishmael");
+
+        var body = Unirest.get(path + "?crew=ishmael&crew=queequeg").asString().getBody();
+
+        assertNull(body);
+    }
+
+    @Test
+    void repeatedHeadersDoNotHideAMissingHeader() {
+        client.expect(GET, path)
+                .header("crew", "ishmael")
+                .header("crew", "queequeg")
+                .header("ship", "pequod")
+                .thenReturn("Call me Ishmael");
+
+        var body = Unirest.get(path)
+                .header("crew", "ishmael")
+                .header("crew", "queequeg")
+                .asString()
+                .getBody();
+
+        assertNull(body);
     }
 }

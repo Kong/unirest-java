@@ -303,7 +303,7 @@ class Invocation implements Expectation {
                     request.getHeaders().get(h.getName()).contains(h.getValue()))
                     .count();
 
-            if(b != expectedHeaders.size()){
+            if(b != expectedHeaders.all().size()){
                 return -1000;
             }
             return Long.valueOf(b).intValue();
@@ -318,7 +318,7 @@ class Invocation implements Expectation {
                     p.getQueryParams().stream().anyMatch(q -> q.getName().equalsIgnoreCase(h.getName())
                             && q.getValue().equalsIgnoreCase(h.getValue())))
                     .count();
-            if(b != expectedQueryParams.size()){
+            if(b != expectedQueryParams.all().size()){
                 return -1000;
             }
             return Long.valueOf(b).intValue();
