@@ -26,6 +26,7 @@
 package kong.tests;
 
 import kong.unirest.core.*;
+import kong.unirest.modules.gson.GsonObjectMapper;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
@@ -179,6 +180,19 @@ public class DocumentationExamplesTest {
 
         mock.expect(HttpMethod.GET, "http://zombo.com")
                 .thenReturn(new Teapot());
+
+        var response = Unirest.get("http://zombo.com").asString();
+
+        assertEquals("{\"brewstatus\":\"on\"}", response.getBody());
+    }
+
+    @Test
+    void mockResponseWithAPojo() {
+        MockClient mock = MockClient.register();
+
+        mock.expect(HttpMethod.GET, "http://zombo.com")
+                .thenReturn(MockResponse.of(418, new Teapot())
+                        .serializeBodyWith(new GsonObjectMapper()));
 
         var response = Unirest.get("http://zombo.com").asString();
 
