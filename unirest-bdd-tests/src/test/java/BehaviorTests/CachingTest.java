@@ -30,6 +30,7 @@ import kong.unirest.core.GenericType;
 import kong.unirest.core.HttpResponse;
 import kong.unirest.core.JsonNode;
 import kong.unirest.core.Unirest;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
@@ -46,6 +47,11 @@ import static kong.unirest.core.Cache.builder;
 import static org.junit.jupiter.api.Assertions.*;
 
 class CachingTest extends BddTest {
+
+    @AfterEach
+    void resetClock() {
+        Clock.reset();
+    }
 
     @Test
     void doesNotCacheByDefault() {
@@ -235,6 +241,36 @@ class CachingTest extends BddTest {
         Clock.freeze(now.plus(10, ChronoUnit.MINUTES));
 
         Unirest.get(MockServer.GET).asEmpty();
+
+        assertEquals(2, MockServer.timesCalled);
+    }
+
+    @Test
+    void reusedRequestIsCachedAgainAfterTheTTL() {
+        var now = Instant.now();
+        Clock.freeze(now);
+        Unirest.config().cacheResponses(builder().maxAge(5, TimeUnit.MINUTES));
+        var pequod = Unirest.get(MockServer.GET);
+        pequod.asEmpty();
+
+        Clock.freeze(now.plus(10, ChronoUnit.MINUTES));
+        pequod.asEmpty();
+        pequod.asEmpty();
+
+        assertEquals(2, MockServer.timesCalled);
+    }
+
+    @Test
+    void reusedRequestIsCachedAgainAfterTheTTLAsync() throws Exception {
+        var now = Instant.now();
+        Clock.freeze(now);
+        Unirest.config().cacheResponses(builder().maxAge(5, TimeUnit.MINUTES));
+        var pequod = Unirest.get(MockServer.GET);
+        pequod.asEmptyAsync().get();
+
+        Clock.freeze(now.plus(10, ChronoUnit.MINUTES));
+        pequod.asEmptyAsync().get();
+        pequod.asEmptyAsync().get();
 
         assertEquals(2, MockServer.timesCalled);
     }

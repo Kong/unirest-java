@@ -308,7 +308,7 @@ class CacheManager {
 
             HashKey(HttpRequest request, Boolean isAsync, Class<?> responseType) {
                 try {
-                    this.time = request.getCreationTime();
+                    this.time = Util.now();
 
                     var sha = new Hash(MessageDigest.getInstance("SHA-256"));
                     sha.update(request.getHttpMethod());
