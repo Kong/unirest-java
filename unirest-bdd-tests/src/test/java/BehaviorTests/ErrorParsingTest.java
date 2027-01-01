@@ -152,6 +152,42 @@ class ErrorParsingTest extends BddTest {
 
     }
 
+    @Test
+    void mappedObjectResponseIsNotASuccessWhenParsingFailed() {
+        MockServer.setStringResponse("Call me Ishmael");
+
+        var response = Unirest.get(MockServer.GET)
+                .asObject(RequestCapture.class)
+                .map(body -> "Queequeg");
+
+        assertEquals(200, response.getStatus());
+        assertFalse(response.isSuccess());
+    }
+
+    @Test
+    void mappedJsonResponseIsNotASuccessWhenParsingFailed() {
+        MockServer.setStringResponse("Call me Ishmael");
+
+        var response = Unirest.get(MockServer.GET)
+                .asJson()
+                .map(body -> "Queequeg");
+
+        assertEquals(200, response.getStatus());
+        assertFalse(response.isSuccess());
+    }
+
+    @Test
+    void mappedResponseCanMapTheErrorFromTheOriginalBody() {
+        MockServer.setStringResponse("Call me Ishmael");
+
+        var error = Unirest.get(MockServer.GET)
+                .asObject(RequestCapture.class)
+                .map(body -> "Queequeg")
+                .mapError(String.class);
+
+        assertEquals("Call me Ishmael", error);
+    }
+
     private void assertErrorThing(ErrorThing e) {
         assertEquals("boom!", e.getMessage());
     }
