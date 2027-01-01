@@ -26,11 +26,14 @@
 package kong.unirest.core;
 
 import kong.unirest.core.java.Event;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.io.File;
 import java.net.http.WebSocket;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -52,6 +55,11 @@ class CacheManagerTest {
     void setUp() {
         cache = new CacheManager();
         client = new MockClient();
+    }
+
+    @AfterEach
+    void tearDown() {
+        Util.resetClock();
     }
 
     @Test
@@ -200,6 +208,20 @@ class CacheManagerTest {
         );
 
         assertEquals(2, client.invokes);
+    }
+
+    @Test
+    void ttlStartsWhenTheEntryIsCreated() {
+        var published = Instant.parse("1851-10-18T00:00:00Z");
+        Util.freezeClock(published);
+        cache = new CacheManager(100, Duration.ofMinutes(5).toMillis());
+        var request = new HttpRequestNoBody(config, GET, "/pequod");
+
+        Util.freezeClock(published.plus(Duration.ofMinutes(10)));
+        cache.wrap(client).request(request, null, Object.class);
+        cache.wrap(client).request(request, null, Object.class);
+
+        assertEquals(1, client.invokes);
     }
 
     @Test
