@@ -114,10 +114,6 @@ public class BrowserLikeCookiePolicy implements CookiePolicy {
     }
 
     private static boolean isIpAddress(String host) {
-        return host.startsWith("[") || isNumericLabels(host);
-    }
-
-    private static boolean isNumericLabels(String value) {
-        return NUMERIC_LABELS.matcher(value).matches();
+        return host.startsWith("[") || NUMERIC_LABELS.matcher(host).matches();
     }
 }
