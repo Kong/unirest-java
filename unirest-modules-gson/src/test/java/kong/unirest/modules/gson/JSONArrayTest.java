@@ -605,10 +605,15 @@ class JSONArrayTest {
     void constructPrimitiveBooleanAndCharArrays() {
         var booleans = new JSONArray(new boolean[]{true, false});
         var chars = new JSONArray(new char[]{'A', 'h', 'a', 'b'});
-        var empty = new JSONArray(new int[0]);
 
         assertThat(booleans.toString()).isEqualTo("[true,false]");
         assertThat(chars.toString()).isEqualTo("[\"A\",\"h\",\"a\",\"b\"]");
+    }
+
+    @Test
+    void constructEmptyPrimitiveArray() {
+        var empty = new JSONArray(new int[0]);
+
         assertThat(empty.isEmpty()).isTrue();
     }
 
