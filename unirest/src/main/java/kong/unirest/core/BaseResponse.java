@@ -58,6 +58,7 @@ abstract class BaseResponse<T> implements HttpResponse<T> {
         this.statusText = other.statusText;
         this.config = other.config;
         this.reqSummary = other.reqSummary;
+        this.parsingerror = other.getParsingError();
     }
 
     @Override
@@ -158,9 +159,7 @@ abstract class BaseResponse<T> implements HttpResponse<T> {
     public <E> HttpResponse<T> ifFailure(Class<? extends E> errorClass, Consumer<HttpResponse<E>> consumer) {
         if (!isSuccess()) {
             E error = mapError(errorClass);
-            BasicResponse br = new BasicResponse(this, error);
-            getParsingError().ifPresent(p -> br.setParsingException(p.getOriginalBody(), p));
-            consumer.accept(br);
+            consumer.accept(new BasicResponse(this, error));
         }
         return this;
     }

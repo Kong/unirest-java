@@ -31,6 +31,7 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -143,5 +144,39 @@ class BasicResponseTest {
         };
 
         assertThatCode(() -> new BasicResponse<Empty>(raw)).doesNotThrowAnyException();
+    }
+
+    @Test
+    void mapKeepsTheParsingError() {
+        var response = failedToParse(new IllegalStateException("There she blows!"));
+
+        var mapped = response.map(body -> "Queequeg");
+
+        assertThat(mapped.getParsingError())
+                .isPresent()
+                .isEqualTo(response.getParsingError());
+    }
+
+    @Test
+    void mapWithoutAParsingErrorDoesNotAddOne() {
+        var response = new BasicResponse<>(new TestRawResponse(new Config()), "Call me Ishmael.");
+
+        var mapped = response.map(String::length);
+
+        assertThat(mapped.getParsingError()).isEmpty();
+    }
+
+    @Test
+    void ifFailureKeepsTheOriginalCauseOfTheParsingError() {
+        var cause = new IllegalStateException("There she blows!");
+        var causes = new ArrayList<Throwable>();
+
+        failedToParse(cause).ifFailure(String.class, r -> causes.add(r.getParsingError().get().getCause()));
+
+        assertThat(causes).containsExactly(cause);
+    }
+
+    private BasicResponse<String> failedToParse(RuntimeException cause) {
+        return new BasicResponse<>(new TestRawResponse(new Config()), "Call me Ishmael.", cause);
     }
 }

@@ -56,6 +56,16 @@ class MockResponseTest {
     }
 
     @Test
+    void mapKeepsTheParsingException() {
+        var response = MockResponse.ok("Call me Ishmael")
+                .failedToParse();
+
+        var mapped = response.map(String::length);
+
+        assertEquals(response.getParsingError(), mapped.getParsingError());
+    }
+
+    @Test
     void canSetConfigOptions() {
         var response = MockResponse.bad("Hi Mom")
                 .withConfigOptions(c -> c.setObjectMapper(new ObjectMapper() {
