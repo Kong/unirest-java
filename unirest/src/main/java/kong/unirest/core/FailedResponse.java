@@ -31,15 +31,18 @@ import java.util.function.Function;
 
 /**
  * A failed response you COULD return if you want to live in a house of lies.
- * This can be returned by a interceptor rather than throwing an exception.
+ * This can be returned by an interceptor rather than throwing an exception.
  * It's possible if not handled correctly this could be more confusing than the exception
+ *
+ * @deprecated will be removed in Unirest 5
  */
+@Deprecated
 public class FailedResponse<T> implements HttpResponse<T> {
     private final Exception failureReason;
 
     /**
-     * Build a elaborate lie from a failure.
-     * Just like what you're going to do at thanksgiving dinner.
+     * Build an elaborate lie from a failure.
+     * Just like what you're going to do at Thanksgiving dinner.
      * @param e where it all went wrong.
      */
     public FailedResponse(Exception e) {
@@ -48,7 +51,7 @@ public class FailedResponse<T> implements HttpResponse<T> {
 
     /**
      * Returns a 542, which is nothing and a lie.
-     * The remove server in this case returned nothing all all.
+     * The remote server in this case was never even called.
      * As far as we know you aren't even on the internet.
      * So we  made up this code, because a 500+ status is better than 0
      * @return 542
