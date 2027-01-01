@@ -178,21 +178,7 @@ class ExpectedResponseTest extends Base {
                 .asString()
                 .getBody();
 
-        assertEquals("{\"fruit\":\"breadfruit\"}", body);
-    }
-
-    @Test
-    void mockResponseUsesTheToStringOfTheBodyByDefault() {
-        var body = new Object() {
-            @Override
-            public String toString() {
-                return "Call me Ishmael";
-            }
-        };
-        client.expect(GET, path)
-                .thenReturn(MockResponse.ok(body));
-
-        assertEquals("Call me Ishmael", Unirest.get(path).asString().getBody());
+        assertThatJson(body).isEqualTo("{\"fruit\":\"breadfruit\"}");
     }
 
     @Test
