@@ -97,11 +97,11 @@ File result = Unirest.get("http://some.file.location/file.zip")
 ```
 
 ### Download Progress Monitoring
-If you are uploading large files you might want to provide some time of progress bar to a user. You can monitor this progress by providing a ProgresMonitor.
+If you are downloading large files you might want to provide some type of progress bar to a user. You can monitor this progress by providing a ProgressMonitor.
 
 ```java
           Unirest.get("http://localhost")
-                .downLoadMonitor((b, fileName, bytesWritten, totalBytes) -> {
+                .downloadMonitor((b, fileName, bytesWritten, totalBytes) -> {
                     updateProgressBarWithBytesLeft(totalBytes - bytesWritten);
                 })
                 .asFile("/disk/location/file.zip");
