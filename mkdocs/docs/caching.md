@@ -12,7 +12,7 @@ It is recommended that in high load systems consumers back the cache with a dedi
      Unirest.get("https://somwhere").asString();
      Unirest.get("https://somwhere").asString();
 ```
-Requests are matched on their method, URL, headers, body and response type. Requests that upload a File or InputStream are never answered from the cache because their content is only read when the request is sent.
+Requests are matched on their method, URL, headers, body, response type, `responseEncoding` and `withObjectMapper`. Reuse the same `ObjectMapper` instance when you set one on a request, otherwise each new instance gets its own entry. Requests that upload a File or InputStream are never answered from the cache because their content is only read when the request is sent.
 
 `asObject(Function)`, `asObjectAsync(Function)`, `thenConsume` and `thenConsumeAsync` are never cached. These requests are always sent to the server so that your function or consumer runs every time.
 

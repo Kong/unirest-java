@@ -29,6 +29,7 @@ import kong.unirest.core.Clock;
 import kong.unirest.core.GenericType;
 import kong.unirest.core.HttpResponse;
 import kong.unirest.core.JsonNode;
+import kong.unirest.core.ObjectMapper;
 import kong.unirest.core.Unirest;
 import org.junit.jupiter.api.Test;
 
@@ -327,5 +328,59 @@ class CachingTest extends BddTest {
 
         assertSame(first, second);
         MockServer.assertRequestCount(1);
+    }
+
+    @Test
+    void differentResponseEncodingsDoNotShareACacheEntry() {
+        Unirest.config().cacheResponses(true);
+
+        Unirest.post(MockServer.CP1250).responseEncoding("UTF-8").asString();
+        var response = Unirest.post(MockServer.CP1250).responseEncoding("windows-1250").asString();
+
+        assertEquals("šžýáíé", response.getBody());
+    }
+
+    @Test
+    void differentResponseEncodingsDoNotShareACacheEntryAsync() throws Exception {
+        Unirest.config().cacheResponses(true);
+
+        Unirest.post(MockServer.CP1250).responseEncoding("UTF-8").asStringAsync().get();
+        var response = Unirest.post(MockServer.CP1250).responseEncoding("windows-1250").asStringAsync().get();
+
+        assertEquals("šžýáíé", response.getBody());
+    }
+
+    @Test
+    void differentObjectMappersDoNotShareACacheEntry() {
+        Unirest.config().cacheResponses(true);
+
+        Unirest.get(MockServer.GET).withObjectMapper(mapperReading("Ahab")).asObject(String.class);
+        var response = Unirest.get(MockServer.GET).withObjectMapper(mapperReading("Ishmael")).asObject(String.class);
+
+        assertEquals("Ishmael", response.getBody());
+    }
+
+    @Test
+    void differentObjectMappersDoNotShareACacheEntryAsync() throws Exception {
+        Unirest.config().cacheResponses(true);
+
+        Unirest.get(MockServer.GET).withObjectMapper(mapperReading("Ahab")).asObjectAsync(String.class).get();
+        var response = Unirest.get(MockServer.GET).withObjectMapper(mapperReading("Ishmael")).asObjectAsync(String.class).get();
+
+        assertEquals("Ishmael", response.getBody());
+    }
+
+    private static ObjectMapper mapperReading(String name) {
+        return new ObjectMapper() {
+            @Override
+            public <T> T readValue(String value, Class<T> valueType) {
+                return valueType.cast(name);
+            }
+
+            @Override
+            public String writeValue(Object value) {
+                return name;
+            }
+        };
     }
 }

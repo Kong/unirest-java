@@ -474,6 +474,15 @@ abstract class BaseRequest<R extends HttpRequest> implements HttpRequest<R> {
         return objectMapper.orElseGet(config::getObjectMapper);
     }
 
+    // Only what was set on this request: the configured default may be a new instance on every call
+    Optional<ObjectMapper> getRequestObjectMapper() {
+        return objectMapper;
+    }
+
+    String getResponseEncoding() {
+        return responseEncoding;
+    }
+
     @Override
     public Integer getRequestTimeout() {
         return valueOr(connectTimeout, config::getRequestTimeout);

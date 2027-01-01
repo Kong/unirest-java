@@ -203,6 +203,48 @@ class CacheManagerTest {
     }
 
     @Test
+    void differentResponseEncodingsAreDifferent() {
+        assertNotSame(
+                cache.wrap(client).request(new HttpRequestNoBody(config, GET, "/").responseEncoding("UTF-8"), null, String.class),
+                cache.wrap(client).request(new HttpRequestNoBody(config, GET, "/").responseEncoding("ISO-8859-1"), null, String.class)
+        );
+
+        assertEquals(2, client.invokes);
+    }
+
+    @Test
+    void sameResponseEncodingsAreCached() {
+        assertSame(
+                cache.wrap(client).request(new HttpRequestNoBody(config, GET, "/").responseEncoding("UTF-8"), null, String.class),
+                cache.wrap(client).request(new HttpRequestNoBody(config, GET, "/").responseEncoding("UTF-8"), null, String.class)
+        );
+
+        assertEquals(1, client.invokes);
+    }
+
+    @Test
+    void differentObjectMappersAreDifferent() {
+        assertNotSame(
+                cache.wrap(client).request(new HttpRequestNoBody(config, GET, "/").withObjectMapper(new WhaleMapper()), null, Object.class),
+                cache.wrap(client).request(new HttpRequestNoBody(config, GET, "/").withObjectMapper(new WhaleMapper()), null, Object.class)
+        );
+
+        assertEquals(2, client.invokes);
+    }
+
+    @Test
+    void sameObjectMappersAreCached() {
+        var mapper = new WhaleMapper();
+
+        assertSame(
+                cache.wrap(client).request(new HttpRequestNoBody(config, GET, "/").withObjectMapper(mapper), null, Object.class),
+                cache.wrap(client).request(new HttpRequestNoBody(config, GET, "/").withObjectMapper(mapper), null, Object.class)
+        );
+
+        assertEquals(1, client.invokes);
+    }
+
+    @Test
     void requestsInFlightOnOtherThreadsDoNotBreakTheCache() throws Exception {
         CountDownLatch slowStarted = new CountDownLatch(1);
         CountDownLatch slowRelease = new CountDownLatch(1);
@@ -240,6 +282,18 @@ class CacheManagerTest {
             latch.await(5, SECONDS);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
+        }
+    }
+
+    private static class WhaleMapper implements ObjectMapper {
+        @Override
+        public <T> T readValue(String value, Class<T> valueType) {
+            return null;
+        }
+
+        @Override
+        public String writeValue(Object value) {
+            return "Moby Dick";
         }
     }
 

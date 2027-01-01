@@ -38,6 +38,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
@@ -305,6 +306,7 @@ class CacheManager {
         static class HashKey implements Key  {
             private final BigInteger hash;
             private final Instant time;
+            private final ObjectMapper objectMapper;
 
             HashKey(HttpRequest request, Boolean isAsync, Class<?> responseType) {
                 try {
@@ -319,6 +321,13 @@ class CacheManager {
                     sha.update(isAsync);
                     sha.update(responseType);
                     request.getBody().ifPresent(b -> sha.updateBody((Body) b));
+                    if (request instanceof BaseRequest) {
+                        var base = (BaseRequest<?>) request;
+                        sha.update(base.getResponseEncoding());
+                        this.objectMapper = base.getRequestObjectMapper().orElse(null);
+                    } else {
+                        this.objectMapper = null;
+                    }
                     this.hash = sha.getDigest();
                 } catch (Exception e) {
                     throw new UnirestException(e);
@@ -391,7 +400,7 @@ class CacheManager {
                     return false;
                 }
                 HashKey key = (HashKey) o;
-                return hash.equals(key.hash);
+                return hash.equals(key.hash) && Objects.equals(objectMapper, key.objectMapper);
             }
 
             @Override
