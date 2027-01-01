@@ -196,20 +196,34 @@ public class Path {
      * @return the URL without the query string
      */
     public String baseUrl() {
-        if(url != null && url.contains("?")){
-            return url.substring(0, url.indexOf("?"));
+        int queryIndex = queryIndex();
+        if(queryIndex >= 0){
+            return url.substring(0, queryIndex);
         }
         return url;
+    }
+
+    private int queryIndex() {
+        if(url == null){
+            return -1;
+        }
+        int queryIndex = url.indexOf("?");
+        int fragmentIndex = url.indexOf('#');
+        if(queryIndex < 0 || (fragmentIndex >= 0 && fragmentIndex < queryIndex)){
+            return -1;
+        }
+        return queryIndex;
     }
 
     /**
      * @return just the query string
      */
     public String getQueryString(){
-        if(url == null || !url.contains("?")){
+        int queryIndex = queryIndex();
+        if(queryIndex < 0){
             return "";
         }
-        String q = url.substring(url.indexOf("?") + 1);
+        String q = url.substring(queryIndex + 1);
         if(q.contains("#")){
             q = q.substring(0, q.indexOf("#"));
         }
