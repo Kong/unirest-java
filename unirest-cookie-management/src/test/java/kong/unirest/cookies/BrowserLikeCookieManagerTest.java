@@ -291,10 +291,38 @@ class BrowserLikeCookieManagerTest {
         assertThat(manager.getCookieStore().getCookies()).extracting(HttpCookie::getName).containsExactly("first");
     }
 
+    @Test
+    void commaInAPersistentCookieValueDoesNotLoseTheCookie() throws Exception {
+        setCookies(manager, "https://bank.example/", "crew=Ahab,Starbuck; Secure; Max-Age=3600");
+
+        assertThat(cookiesSentTo(manager, "https://bank.example/")).containsExactly("crew=Ahab,Starbuck");
+    }
+
+    @Test
+    void commaInACookieValueKeepsItsAttributes() throws Exception {
+        setCookies(manager, "https://bank.example/", "crew=Ahab,mate=Starbuck; Secure; HttpOnly; Path=/; Max-Age=3600");
+
+        assertThat(cookiesSentTo(manager, "https://bank.example/")).containsExactly("crew=Ahab,mate=Starbuck");
+        assertThat(cookiesSentTo(manager, "http://bank.example/")).isEmpty();
+        assertThat(manager.getCookieStore().getCookies()).extracting(HttpCookie::isHttpOnly).containsExactly(true);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "crew=Ahab,__Host-mate=Starbuck; Secure; Path=/; Max-Age=3600",
+            "crew=version=1,mate=Starbuck; Secure; Path=/"
+    })
+    void commaInACookieValueDoesNotAddAnotherCookie(String cookie) throws Exception {
+        setCookies(manager, "https://bank.example/", cookie);
+
+        assertThat(manager.getCookieStore().getCookies()).extracting(HttpCookie::getName).containsExactly("crew");
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {
             "session=abc; Domain=bank.example",
-            "session=abc; Domain=.bank.example"})
+            "session=abc; Domain=.bank.example",
+            "session=abc; Domain=bank.example; Max-Age=60"})
     void cookiesAreStillSentToTheirDomainAndSubdomains(String cookie) throws Exception {
         setCookies(manager, "http://bank.example/", cookie);
 

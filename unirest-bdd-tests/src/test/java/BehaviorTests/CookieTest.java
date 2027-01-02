@@ -158,6 +158,18 @@ class CookieTest extends BddTest {
     }
 
     @Test
+    void keepsCommasInPersistentCookieValuesOverHttp() {
+        MockServer.addResponseHeader("Set-Cookie", "crew=Ahab,Starbuck; Max-Age=60; Path=/");
+        Unirest.get(MockServer.GET).asEmpty();
+
+        MockServer.clearHeaders();
+        Unirest.get(MockServer.GET)
+                .asObject(RequestCapture.class)
+                .getBody()
+                .assertHeader("Cookie", header -> header.assertRawValue("crew=Ahab,Starbuck"));
+    }
+
+    @Test
     void maxAgeOverridesExpiresAndDeletesCookiesOverHttp() {
         MockServer.addResponseHeader("Set-Cookie",
                 "session=abc; Expires=Wed, 09 Jun 2021 10:18:14 GMT; Max-Age=3600; Path=/");

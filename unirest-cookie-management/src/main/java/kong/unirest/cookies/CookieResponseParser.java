@@ -30,7 +30,48 @@ import java.util.List;
 import java.util.StringTokenizer;
 
 class CookieResponseParser {
-    List<HttpCookie> parse(String header) {
+    List<HttpCookie> parse(String headerName, String header) {
+        return "Set-Cookie2".equalsIgnoreCase(headerName) ? parseSetCookie2(header) : List.of(parseSetCookie(header));
+    }
+
+    // RFC 6265 section 5.2: a Set-Cookie header is always one cookie, and a comma is part of its value.
+    private HttpCookie parseSetCookie(String header) {
+        var sections = new StringTokenizer(header, ";");
+        String pair = sections.hasMoreTokens() ? sections.nextToken() : "";
+        int equals = pair.indexOf('=');
+        if (equals < 0) {
+            throw new IllegalArgumentException("Invalid cookie name-value pair");
+        }
+        var cookie = new HttpCookie(pair.substring(0, equals).trim(), unquote(pair.substring(equals + 1).trim()));
+        cookie.setVersion(0);
+        while (sections.hasMoreTokens()) {
+            applyAttribute(cookie, sections.nextToken());
+        }
+        applyMaxAge(cookie, header);
+        return cookie;
+    }
+
+    private void applyAttribute(HttpCookie cookie, String attribute) {
+        int equals = attribute.indexOf('=');
+        String name = (equals < 0 ? attribute : attribute.substring(0, equals)).trim();
+        String value = equals < 0 ? null : unquote(attribute.substring(equals + 1).trim());
+        if ("Secure".equalsIgnoreCase(name)) {
+            cookie.setSecure(true);
+        } else if ("HttpOnly".equalsIgnoreCase(name)) {
+            cookie.setHttpOnly(true);
+        } else if ("Domain".equalsIgnoreCase(name) && cookie.getDomain() == null) {
+            cookie.setDomain(value);
+        } else if ("Path".equalsIgnoreCase(name) && cookie.getPath() == null) {
+            cookie.setPath(value);
+        } else if ("Port".equalsIgnoreCase(name) && cookie.getPortlist() == null) {
+            cookie.setPortlist(value == null ? "" : value);
+        } else if ("Expires".equalsIgnoreCase(name) && value != null && cookie.getMaxAge() < 0) {
+            // HttpCookie knows the date formats, and does not split a header that has Expires.
+            cookie.setMaxAge(HttpCookie.parse("name=; Expires=" + value).get(0).getMaxAge());
+        }
+    }
+
+    private List<HttpCookie> parseSetCookie2(String header) {
         var cookies = HttpCookie.parse(header);
         var cookieHeaders = cookies.size() == 1 ? List.of(header) : splitCookieHeaders(header);
         for (int i = 0; i < cookies.size(); i++) {
@@ -63,14 +104,18 @@ class CookieResponseParser {
             String attribute = attributes.nextToken();
             int equals = attribute.indexOf('=');
             if (equals >= 0 && "Max-Age".equalsIgnoreCase(attribute.substring(0, equals).trim())) {
-                String value = attribute.substring(equals + 1).trim();
-                if (value.length() > 2 && ((value.startsWith("\"") && value.endsWith("\""))
-                        || (value.startsWith("'") && value.endsWith("'")))) {
-                    value = value.substring(1, value.length() - 1);
-                }
+                String value = unquote(attribute.substring(equals + 1).trim());
                 // HttpCookie treats -1 as a session cookie and can let Expires take precedence.
                 cookie.setMaxAge(Math.max(0, Long.parseLong(value)));
             }
         }
+    }
+
+    private String unquote(String value) {
+        if (value.length() > 2 && ((value.startsWith("\"") && value.endsWith("\""))
+                || (value.startsWith("'") && value.endsWith("'")))) {
+            return value.substring(1, value.length() - 1);
+        }
+        return value;
     }
 }
