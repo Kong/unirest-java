@@ -128,15 +128,15 @@ public class BrowserLikeCookieManager extends CookieManager {
             String name = header.getKey();
             if (name != null && (name.equalsIgnoreCase("Set-Cookie") || name.equalsIgnoreCase("Set-Cookie2"))) {
                 for (String value : header.getValue()) {
-                    storeCookies(uri, value);
+                    storeCookies(uri, name, value);
                 }
             }
         }
     }
 
-    private void storeCookies(URI uri, String header) {
+    private void storeCookies(URI uri, String headerName, String header) {
         try {
-            for (HttpCookie cookie : responseParser.parse(header)) {
+            for (HttpCookie cookie : responseParser.parse(headerName, header)) {
                 if (!validCookiePrefix(uri, cookie)) {
                     continue;
                 }

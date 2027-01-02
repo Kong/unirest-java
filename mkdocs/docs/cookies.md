@@ -117,6 +117,8 @@ the parent path of the response URL: `/foo/bar` defaults to `/foo`.
 `Max-Age` takes precedence over `Expires` regardless of their order. A zero or
 negative `Max-Age` expires the cookie immediately.
 
+Each `Set-Cookie` header is read as one cookie, so a comma in a value is kept as is.
+
 The manager enforces the `__Secure-` and `__Host-` cookie prefixes, ignoring case. Both
 require an HTTPS response and the `Secure` attribute. `__Host-` cookies must also omit
 `Domain` and explicitly set `Path=/`.
